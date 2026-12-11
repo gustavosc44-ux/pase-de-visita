@@ -223,7 +223,7 @@ table.labs tr.grp td{font-size:11px;text-transform:uppercase;letter-spacing:.04e
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "4 · 10 dic";
+const APP_VERSION = "5 · 10 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
@@ -275,7 +275,7 @@ function persist(){
     toast("No se pudo guardar. Exporta un respaldo ahora.");
   }
 }
-function save(){ setSaveLabel("Guardando…"); clearTimeout(saveTimer); saveTimer=setTimeout(persist, 350); }
+function save(){ if(view && view.name==="patient" && S.patients[view.bed]) S.patients[view.bed].updated=Date.now(); setSaveLabel("Guardando…"); clearTimeout(saveTimer); saveTimer=setTimeout(persist, 350); }
 window.addEventListener("pagehide", ()=>{ if(saveTimer) persist(); });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden && saveTimer) persist(); });
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
@@ -609,6 +609,7 @@ function openPatientMenu(){
   const b=view.bed;
   sheet(`<h2>Cama ${esc(b)} · ${esc(cur().nombre||"")}</h2>
     <button class="opt" onclick="closeSheet();openReport()">📄 Generar informe<small>Para imprimir, guardar en PDF o compartir</small></button>
+    <button class="opt" onclick="sendPatient()">📲 Pasar a otro dispositivo<small>Crea un archivo para abrirlo en tu iPhone o computador</small></button>
     <button class="opt" onclick="copySummary()">📋 Copiar resumen como texto<small>Para entrega de turno</small></button>
     <button class="opt" onclick="moveBed()">↔️ Trasladar a otra cama</button>
     <button class="opt" onclick="discharge()">🏠 Dar de alta (archivar)<small>Libera la cama y guarda la ficha en “Altas recientes”</small></button>
@@ -746,7 +747,8 @@ async function openMenu(){
   const st = await storageInfo();
   sheet(`<h2>Menú</h2>
     <button class="opt" onclick="openBackup()">💾 Respaldo de datos<small>Último respaldo: ${esc(last)}</small></button>
-    <button class="opt" onclick="importBackup()">📥 Restaurar desde un respaldo</button>
+    <button class="opt" onclick="importBackup()">📥 Importar datos<small>De tu otro dispositivo o de un respaldo. No borra las otras camas.</small></button>
+    <button class="opt" onclick="sendAll()">📲 Pasar todas las camas a otro dispositivo</button>
     <button class="opt" onclick="copyAll()">📋 Copiar resumen de todas las camas</button>
     <button class="opt" onclick="showAltas()">🗂 Altas recientes (${S.altas.length})<small>Reingresar o eliminar definitivamente</small></button>
     <button class="opt" onclick="showSnaps()">⏪ Versiones automáticas<small>Recupera datos si borraste algo por error</small></button>
@@ -775,7 +777,7 @@ function openBackup(){
       <li>En el menú que aparece, elige <b>“Guardar en Archivos”</b>.</li>
       <li>Elige <b>iCloud Drive</b> (o “En mi iPhone”) y toca <b>Guardar</b>.</li>
     </ol>
-    <p>Para recuperar: Menú ☰ → “Restaurar desde un respaldo” y elige el archivo.</p>
+    <p>Para recuperar: Menú ☰ → “Importar datos” y elige el archivo.</p>
     <button class="opt primary" onclick="exportBackup(true)">Crear respaldo${nImg?" (con "+nImg+" imágenes)":""}</button>
     ${nImg?`<button class="opt" onclick="exportBackup(false)">Respaldo solo de texto<small>Más liviano, sin imágenes</small></button>`:""}
     <button class="opt" onclick="closeSheet()">Cerrar</button>
@@ -795,23 +797,95 @@ async function exportBackup(withImgs){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
   done();
 }
+/* --- Pasar pacientes entre dispositivos (computador ⇄ iPhone) --- */
+async function shareFile(obj, name){
+  const blob = new Blob([JSON.stringify(obj)],{type:"application/json"});
+  const file = new File([blob], name, {type:"application/json"});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return true; }
+  }catch(e){ if(e.name==="AbortError") return false; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  return true;
+}
+async function sendPatient(){
+  const b=view.bed, p=cur(); if(!p) return;
+  if(saveTimer) persist();
+  const ids=new Set((p.imgs||[]).map(i=>i.id));
+  const out={ app:"pase-visita", partial:true, servicio:S.servicio, beds:S.beds.slice(), iso:S.iso.slice(), patients:{[b]:p}, altas:[],
+              _images:(await IDB.all().catch(()=>[])).filter(o=>ids.has(o.id)) };
+  const nm=(p.nombre||"paciente").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").slice(0,30);
+  closeSheet();
+  if(await shareFile(out, `cama-${b}-${nm}.json`)) toast("Archivo listo. Ábrelo en el otro dispositivo con “Importar datos”.");
+}
+async function sendAll(){
+  if(saveTimer) persist();
+  const out=JSON.parse(JSON.stringify(S)); delete out.pinHash; out.app="pase-visita";
+  const refs=allRefs(); out._images=(await IDB.all().catch(()=>[])).filter(o=>refs.has(o.id));
+  closeSheet();
+  if(await shareFile(out, `todas-las-camas-${isoToday()}.json`)) toast("Archivo listo. Ábrelo en el otro dispositivo con “Importar datos”.");
+}
+let pendingImport=null;
 function importBackup(){
   const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
   inp.onchange=()=>{
     const f=inp.files[0]; if(!f) return;
-    const r=new FileReader(); r.onload=async ()=>{
-      try{
-        const d=JSON.parse(r.result); if(!d.beds||!d.patients) throw 0;
-        const n=Object.keys(d.patients).length;
-        if(!confirm(`Este respaldo tiene ${n} paciente(s)${d._images?" y "+d._images.length+" imagen(es)":""}. Reemplazará los datos actuales. ¿Continuar?`)) return;
-        snapNow();
-        const imgs=d._images||[]; delete d._images;
-        for(const o of imgs){ await IDB.put(o); imgCache[o.id]=o.data; }
-        S=d; migrate(); persist(); await gcImages(); closeSheet(); go({name:"home"}); toast("Respaldo restaurado");
-      }catch(e){ alert("El archivo no es un respaldo válido."); }
+    const r=new FileReader(); r.onload=()=>{
+      let d; try{ d=JSON.parse(r.result); if(!d.patients) throw 0; }catch(e){ alert("El archivo no es de esta app."); return; }
+      d.altas=d.altas||[];
+      Object.values(d.patients).forEach(p=>{ if(!p.id) p.id=uid(); p.imgs=p.imgs||[]; p.labsExtra=p.labsExtra||[]; });
+      d.altas.forEach(a=>{ if(!a.p.id) a.p.id=uid(); a.p.imgs=a.p.imgs||[]; });
+      pendingImport=d; showImportPlan();
     }; r.readAsText(f);
   };
   inp.click();
+}
+function findBedById(id){ return Object.keys(S.patients).find(b=>S.patients[b].id===id); }
+function importPlan(d){
+  return Object.entries(d.patients).map(([bed,p])=>{
+    const ex=S.patients[bed], where=findBedById(p.id);
+    let action;
+    if(ex && ex.id===p.id) action = (p.updated||0) >= (ex.updated||0) ? "update" : "keep";
+    else if(ex) action = "replace";
+    else action = "add";
+    return {bed, p, ex, action, movedFrom: where && where!==bed ? where : null};
+  });
+}
+function showImportPlan(){
+  const d=pendingImport; const plan=importPlan(d);
+  const label={add:"✅ Se agrega (cama libre)", update:"🔄 Se actualiza con la versión del archivo", keep:"⏸ Se mantiene la del teléfono (es más reciente)", replace:"⚠ La cama está ocupada por otra paciente: esa pasa a “Altas recientes”"};
+  const nImg=(d._images||[]).length;
+  sheet(`<h2>📥 Importar datos</h2>
+    <div class="info">El archivo trae <b>${plan.length} paciente(s)</b>${nImg?` y ${nImg} imagen(es)`:""}.<br>
+    <b>Combinar</b> solo toca las camas del archivo; <b>las demás camas de este dispositivo quedan igual.</b></div>
+    ${plan.map(x=>`<div class="opt" style="cursor:default">Cama ${esc(x.bed)} · ${esc(x.p.nombre||"(sin nombre)")}
+      <small>${label[x.action]}${x.action==="replace"?` (${esc(x.ex.nombre||"sin nombre")})`:""}${x.movedFrom?` · estaba en la cama ${esc(x.movedFrom)}`:""}</small></div>`).join("")}
+    <button class="opt primary" onclick="applyImport(false)">Combinar (recomendado)</button>
+    ${d.partial?"":`<button class="opt danger" onclick="applyImport(true)">Reemplazar TODO lo de este dispositivo<small>Solo para restaurar un respaldo completo</small></button>`}
+    <button class="opt" onclick="pendingImport=null;closeSheet()">Cancelar</button>`);
+}
+async function applyImport(replaceAll){
+  const d=pendingImport; pendingImport=null; if(!d) return;
+  if(replaceAll && !confirm("Se reemplazará TODO lo que hay en este dispositivo por el archivo. ¿Seguro?")) return;
+  snapNow();
+  const imgs=d._images||[]; delete d._images;
+  for(const o of imgs){ try{ await IDB.put(o); imgCache[o.id]=o.data; }catch(e){} }
+  if(replaceAll){
+    const pin=S.pinHash; S=d; if(!S.pinHash) S.pinHash=pin; if(!S.beds) S.beds=DEFAULT_BEDS.slice();
+  } else {
+    const plan=importPlan(d);
+    for(const x of plan){
+      if(x.action==="keep") continue;
+      if(!S.beds.includes(x.bed)) S.beds.push(x.bed);
+      if(x.movedFrom) delete S.patients[x.movedFrom];
+      const ex=S.patients[x.bed];
+      if(ex && ex.id!==x.p.id) S.altas.unshift({bed:x.bed, fecha:Date.now(), p:ex});
+      S.altas=S.altas.filter(a=>a.p.id!==x.p.id);
+      S.patients[x.bed]=x.p;
+    }
+    const known=new Set([...Object.values(S.patients).map(p=>p.id), ...S.altas.map(a=>a.p.id)]);
+    d.altas.forEach(a=>{ if(!known.has(a.p.id)) S.altas.push(a); });
+  }
+  migrate(); persist(); await gcImages(); closeSheet(); go({name:"home"}); toast("Datos importados");
 }
 function snapNow(){ try{ let s=JSON.parse(localStorage.getItem(SNAP_KEY))||[]; s.unshift({t:Date.now(),d:JSON.stringify(S)}); localStorage.setItem(SNAP_KEY,JSON.stringify(s.slice(0,12))); }catch(e){} }
 function showSnaps(){
