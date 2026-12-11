@@ -225,7 +225,7 @@ table.labs tr.grp td{font-size:11px;text-transform:uppercase;letter-spacing:.04e
 /* ============ Datos (solo en este dispositivo) ============ */
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
-const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20"];
+const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
 const LAB_GROUPS = [
   ["Hematología",[["hb","Hb"],["hto","Hto"],["gb","GB"],["neu","Neutrófilos %"],["linf","Linfocitos %"],["plq","Plaquetas"]]],
   ["Química / electrolitos",[["glu","Glucosa"],["bun","BUN"],["cr","Creatinina"],["na","Na"],["k","K"],["cl","Cl"],["ca","Ca"],["mg","Mg"],["p","P"]]],
@@ -246,6 +246,10 @@ function migrate(){
   if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[];
   Object.values(S.patients).forEach(p=>{ if(!p.id) p.id=uid(); if(!p.imgs) p.imgs=[]; if(!p.labsExtra) p.labsExtra=[]; });
   S.altas.forEach(a=>{ if(!a.p.id) a.p.id=uid(); if(!a.p.imgs) a.p.imgs=[]; });
+  if(!S.beds28){ // una sola vez: agrega camas 21–28 a quien ya usaba la app (sin tocar pacientes)
+    for(let n=21;n<=28;n++){ if(!S.beds.includes(String(n))) S.beds.push(String(n)); }
+    S.beds28=true;
+  }
   S.v=2;
 }
 migrate();
