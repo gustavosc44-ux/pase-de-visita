@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra SIN internet.
-const CACHE = "pase-visita-v6";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "pase-visita-v7";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./jspdf.umd.min.js"];
 
 self.addEventListener("install", e => {
   // cache:"reload" = pedir siempre la versión nueva al servidor, nunca una copia vieja
