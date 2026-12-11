@@ -223,6 +223,7 @@ table.labs tr.grp td{font-size:11px;text-transform:uppercase;letter-spacing:.04e
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
+const APP_VERSION = "4 · 10 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
@@ -398,7 +399,8 @@ function renderHome(){
     ${backupWarn}
     <input class="search" type="search" placeholder="Buscar paciente, cama o diagnóstico…" value="${esc(query)}" oninput="query=this.value;renderHomeGrid()">
     <div class="stats"><span class="chip">${occ}/${S.beds.length} camas ocupadas</span><span class="chip">${new Date().toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}</span></div>
-    <div class="grid" id="grid">${cards || '<p class="empty-note">Sin resultados</p>'}</div>`;
+    <div class="grid" id="grid">${cards || '<p class="empty-note">Sin resultados</p>'}</div>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:18px">Versión ${APP_VERSION}</p>`;
 }
 function renderHomeGrid(){
   const pos = document.activeElement && document.activeElement.selectionStart;
@@ -750,6 +752,7 @@ async function openMenu(){
     <button class="opt" onclick="showSnaps()">⏪ Versiones automáticas<small>Recupera datos si borraste algo por error</small></button>
     <button class="opt" onclick="editBeds()">🛏 Servicio y camas<small>${esc(S.servicio)} · ${S.beds.length} camas</small></button>
     <button class="opt" onclick="setPin()">🔒 ${S.pinHash?"Cambiar / quitar PIN":"Proteger con PIN"}</button>
+    <button class="opt" onclick="checkUpdate()">🔄 Buscar actualización<small>Versión instalada: ${APP_VERSION}. Tus pacientes no se borran.</small></button>
     <button class="opt" onclick="closeSheet()">Cerrar</button>
     <p>🔐 Todo se guarda <b>solo en este teléfono</b> y funciona sin internet. ${esc(st)}</p>`);
 }
@@ -891,7 +894,33 @@ document.addEventListener("visibilitychange", ()=>{
 /* ============ Inicio ============ */
 render(); lock(); gcImages();
 setInterval(()=>{ if(view.name==="home" && !query && !$("#modal").innerHTML) renderHome(); }, 60*60*1000);
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* --- Actualizaciones: revisa al abrir y al volver a la app --- */
+let swReg=null, reloading=false;
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ swReg=r; r.update().catch(()=>{}); }).catch(()=>{});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", ()=>{
+    if(!hadController || reloading) return;
+    reloading=true; if(saveTimer) persist();
+    toast("Actualizando la app…"); setTimeout(()=>location.reload(), 600);
+  });
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && swReg) swReg.update().catch(()=>{}); });
+}
+async function checkUpdate(){
+  if(!navigator.onLine){ alert("No hay internet ahora. Tus datos siguen aquí; intenta la actualización cuando tengas señal."); return; }
+  if(saveTimer) persist();
+  toast("Buscando actualización…");
+  try{
+    const r = await fetch("index.html?v="+Date.now(), {cache:"no-store"});
+    const html = await r.text();
+    const m = html.match(/const APP_VERSION = "([^"]+)"/);
+    if(m && m[1]===APP_VERSION){ toast("Ya tienes la última versión ("+APP_VERSION+")"); return; }
+    // hay versión nueva: borra la copia vieja de la app (NO tus datos) y recarga
+    if(swReg) await swReg.update().catch(()=>{});
+    for(const k of await caches.keys()) await caches.delete(k);
+    location.reload();
+  }catch(e){ alert("No se pudo conectar. Intenta de nuevo con mejor señal."); }
+}
 </script>
 </body>
 </html>

@@ -1,30 +1,46 @@
 // Guarda la app en el teléfono para que abra SIN internet.
-const CACHE = "pase-visita-v3";
+const CACHE = "pase-visita-v4";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
-self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+
+self.addEventListener("install", e => {
+  // cache:"reload" = pedir siempre la versión nueva al servidor, nunca una copia vieja
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
+    fetch(new Request(f, {cache: "reload"})).then(r => { if (r.ok) return c.put(f, r); })
+  ))));
+  self.skipWaiting();
 });
-function fromNet(req) {
-  return fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(cc => cc.put(req, c)); } return r; });
-}
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); });
+
+function save(key, r) { if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then(cc => cc.put(key, c)); } return r; }
+
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
   const req = e.request;
+  if (req.method !== "GET") return;
+  if (new URL(req.url).search) return; // revisiones de versión: directo a internet
   if (req.mode === "navigate") {
-    // Página principal: intenta la versión nueva hasta 2.5 s; si no hay señal, usa la guardada.
+    // Página principal: intenta la versión nueva (hasta 4 s); si no hay señal, abre la guardada.
     e.respondWith(new Promise(resolve => {
       let done = false;
-      const fallback = () => caches.match("./index.html").then(hit => { if (!done && hit) { done = true; resolve(hit); } });
-      const t = setTimeout(fallback, 2500);
-      fromNet(req).then(r => { clearTimeout(t); if (!done) { done = true; resolve(r); } })
-        .catch(() => { clearTimeout(t); caches.match("./index.html").then(hit => { if (!done) { done = true; resolve(hit || Response.error()); } }); });
+      const useCache = () => caches.match("./index.html").then(hit => {
+        if (!done && hit) { done = true; resolve(hit); }
+      });
+      const t = setTimeout(useCache, 4000);
+      fetch(req.url, {cache: "no-store"}).then(r => {
+        clearTimeout(t); save("./index.html", r);
+        if (!done) { done = true; resolve(r); }
+      }).catch(() => {
+        clearTimeout(t);
+        caches.match("./index.html").then(hit => { if (!done) { done = true; resolve(hit || Response.error()); } });
+      });
     }));
     return;
   }
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => {
-    const net = fromNet(req).catch(() => hit);
+    const net = fetch(req, {cache: "no-cache"}).then(r => save(req, r)).catch(() => hit);
     return hit || net;
   }));
 });
