@@ -32,6 +32,7 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
 .hidden{display:none!important}
 
 /* top bar */
@@ -41,19 +42,16 @@ button{cursor:pointer}
 .bar h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .ibtn{border:0;background:var(--surface2);border-radius:10px;min-width:40px;height:40px;padding:0 10px;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
-.ibtn.primary{background:var(--accent);color:#fff}
-@media (prefers-color-scheme: dark){.ibtn.primary{color:#062b27}}
 .save{font-size:12px;color:var(--muted);white-space:nowrap}
 .save.ok{color:var(--ok)}
 
 main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:900px;margin:0 auto}
 
-/* search + stats */
 .search{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--muted)}
 .chip{background:var(--surface2);border-radius:999px;padding:4px 10px}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;display:flex;gap:8px;align-items:center}
-.warnbox button{margin-left:auto;border:0;background:transparent;font-weight:600;color:inherit;text-decoration:underline}
+.warnbox button{margin-left:auto;border:0;background:transparent;font-weight:700;color:inherit;text-decoration:underline;white-space:nowrap}
 
 /* bed grid */
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -75,16 +73,20 @@ main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:900px;
 .tabs{display:flex;background:var(--surface2);border-radius:12px;padding:3px;margin-bottom:12px}
 .tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px;font-weight:600;color:var(--muted)}
 .tabs button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
-.jump{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin:0 -12px 6px;padding-left:12px;padding-right:12px;scrollbar-width:none;position:sticky;top:57px;z-index:10;background:var(--bg);padding-top:6px}
+.jump{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 6px;padding:6px 12px 8px;scrollbar-width:none;position:sticky;top:57px;z-index:10;background:var(--bg)}
 .jump::-webkit-scrollbar{display:none}
 .jump button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;scroll-margin-top:110px}
-.card > summary{list-style:none;padding:12px 14px;font-weight:700;display:flex;align-items:center;gap:8px;cursor:pointer}
-.card > summary::-webkit-details-marker{display:none}
-.card > summary::after{content:"›";margin-left:auto;transform:rotate(90deg);color:var(--muted);font-size:20px;transition:transform .15s}
-.card:not([open]) > summary::after{transform:rotate(0)}
+.card > summary, .sub > summary{list-style:none;padding:12px 14px;font-weight:700;display:flex;align-items:center;gap:8px;cursor:pointer}
+.card > summary::-webkit-details-marker, .sub > summary::-webkit-details-marker{display:none}
+.card > summary::after, .sub > summary::after{content:"›";margin-left:auto;transform:rotate(90deg);color:var(--muted);font-size:20px;transition:transform .15s}
+.card:not([open]) > summary::after, .sub:not([open]) > summary::after{transform:rotate(0)}
 .card .body{padding:0 14px 14px}
+.sub{border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.sub > summary{padding:9px 12px;font-size:14px}
+.sub > summary .cnt{font-weight:500;color:var(--muted);font-size:12px}
+.sub .inner{padding:0 8px 8px}
 .field{margin-bottom:10px}
 .field label{display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
 .field input,.field textarea,.field select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px}
@@ -98,20 +100,41 @@ main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:900px;
 table.labs{width:100%;border-collapse:collapse;font-size:15px}
 table.labs th{font-size:12px;color:var(--muted);text-align:left;font-weight:650;padding:4px;text-transform:uppercase}
 table.labs td{padding:3px 4px;border-top:1px solid var(--line)}
-table.labs td:first-child{font-weight:600;white-space:nowrap;width:30%}
-table.labs input{width:100%;border:1px solid transparent;background:var(--bg);border-radius:8px;padding:7px 8px;font-size:16px}
+table.labs td:first-child{font-weight:600;width:32%}
+table.labs input{width:100%;border:1px solid transparent;background:var(--bg);border-radius:8px;padding:7px 8px;font-size:16px;min-width:0}
 table.labs input:focus{outline:2px solid var(--accent);background:var(--surface)}
+table.labs tr.grp td{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);font-weight:700;padding-top:10px;border-top:0}
+.xlab{display:grid;grid-template-columns:1.2fr 1fr 1fr 36px;gap:4px;align-items:center;margin-bottom:4px}
+.xlab input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 8px;font-size:16px;width:100%;min-width:0}
+.xlab .del{height:36px}
 
 .atb-row{display:grid;grid-template-columns:1fr 128px 40px;gap:6px;align-items:center;margin-bottom:6px}
 .atb-row input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px;font-size:16px;width:100%;min-width:0}
 .atb-day{font-size:12px;color:var(--accent);font-weight:700;grid-column:1 / -1;margin:-2px 0 4px 2px}
 .del{border:0;background:var(--danger-soft);color:var(--danger);border-radius:10px;height:40px}
-.addbtn{border:1px dashed var(--line);background:transparent;border-radius:10px;padding:9px;width:100%;color:var(--accent);font-weight:650}
+.addbtn{border:1px dashed var(--line);background:transparent;border-radius:10px;padding:10px;width:100%;color:var(--accent);font-weight:650}
+.bigbtn{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:12px;width:100%;font-weight:700;font-size:16px}
+@media (prefers-color-scheme: dark){.bigbtn{color:#062b27}}
+
+/* images */
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--surface2);border:0;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:11px;padding:10px 5px 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer{position:fixed;inset:0;background:#000;z-index:120;display:flex;flex-direction:column}
+.viewer .top{display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+.viewer .top .ibtn{background:#222;color:#fff}
+.viewer .imgwrap{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:100%}
+.viewer .cap{padding:8px 12px calc(env(safe-area-inset-bottom) + 10px)}
+.viewer .cap input{width:100%;border:0;border-radius:10px;padding:10px;background:#222;color:#fff;font-size:16px}
 
 /* summary / presentation */
 .sum-head{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .sum-head .big{font-size:22px;font-weight:750;line-height:1.2}
 .sum-head .meta{color:var(--muted);font-size:14px;margin-top:4px}
+.sum-head .actions{display:flex;gap:8px;margin-top:10px}
+.sum-head .actions button{flex:1;border:0;border-radius:10px;padding:9px;font-weight:650;background:var(--accent-soft);color:var(--accent)}
 .sum-sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
 .sum-sec h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
 .sum-sec p{margin:0;white-space:pre-wrap;font-size:16px}
@@ -125,24 +148,59 @@ table.labs input:focus{outline:2px solid var(--accent);background:var(--surface)
 .empty-note{color:var(--muted);font-style:italic}
 .up{color:var(--danger)} .down{color:#2563eb}
 
-/* bottom nav for patient */
 .bottomnav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
   padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:8px;z-index:20}
 .bottomnav button{flex:1;height:46px;border:0;border-radius:12px;background:var(--surface2);font-weight:650}
 
-/* sheets / modals */
+/* sheets */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:88vh;overflow:auto}
 .sheet h2{margin:0 0 12px;font-size:18px}
-.sheet .opt{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--surface2);border-radius:12px;padding:13px 14px;margin-bottom:8px;text-align:left;font-weight:600}
-.sheet .opt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.sheet .opt{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:var(--surface2);border-radius:12px;padding:13px 14px;margin-bottom:8px;text-align:left;font-weight:600}
+.sheet .opt small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}
 .sheet .opt.danger{color:var(--danger);background:var(--danger-soft)}
-.sheet p{color:var(--muted);font-size:14px}
+.sheet .opt.primary{background:var(--accent);color:#fff;align-items:center}
+@media (prefers-color-scheme: dark){.sheet .opt.primary{color:#062b27}}
+.sheet p, .sheet li{color:var(--muted);font-size:14px}
+.sheet ol{padding-left:20px;margin:6px 0 12px}
+.info{background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.info b{color:var(--text)}
+.confirm-input{width:100%;border:2px solid var(--danger);border-radius:10px;padding:10px;font-size:18px;text-align:center;letter-spacing:.1em;background:var(--bg);margin:6px 0 10px}
 
 /* lock */
-#lock{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
 #lock input{font-size:28px;text-align:center;letter-spacing:.4em;width:200px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:200;font-size:14px;max-width:90vw}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:300;font-size:14px;max-width:90vw}
+
+/* ===== Informe (siempre claro, para imprimir) ===== */
+#report{position:fixed;inset:0;z-index:150;background:#e9ecec;overflow:auto;color:#111}
+#report .rbar{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccd;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#report .rbar button{border:0;border-radius:10px;padding:9px 12px;font-weight:650;background:#eef2f3;color:#111}
+#report .rbar button.pri{background:#0f766e;color:#fff}
+#report .rbar label{font-size:14px;display:flex;align-items:center;gap:4px;margin-left:auto}
+.paper{background:#fff;max-width:800px;margin:12px auto 40px;padding:28px 26px;font:14px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.paper h1{font-size:19px;margin:0 0 2px}
+.paper .sub-h{color:#555;font-size:12.5px;margin-bottom:12px;border-bottom:2px solid #0f766e;padding-bottom:8px}
+.paper h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#0f766e;margin:14px 0 4px;border-bottom:1px solid #dde;padding-bottom:2px}
+.paper p{margin:2px 0;white-space:pre-wrap}
+.paper .grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+.paper .alg{border:1.5px solid #b42318;color:#b42318;padding:6px 10px;border-radius:6px;font-weight:700;margin:8px 0}
+.paper table{width:100%;border-collapse:collapse;font-size:13px}
+.paper td,.paper th{border:1px solid #ccd;padding:3px 6px;text-align:left}
+.paper th{background:#f1f5f5}
+.paper .imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.paper .imgs figure{margin:0;break-inside:avoid}
+.paper .imgs img{width:100%;border:1px solid #ccd}
+.paper .imgs figcaption{font-size:12px;color:#555}
+.paper .sign{margin-top:36px;display:flex;justify-content:space-between;gap:20px;font-size:13px}
+.paper .sign div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center}
+@media print{
+  body > *:not(#report){display:none!important}
+  #report{position:static;background:#fff;overflow:visible}
+  #report .rbar{display:none}
+  .paper{box-shadow:none;margin:0;max-width:none;padding:0}
+  @page{margin:14mm}
+}
 </style>
 </head>
 <body>
@@ -158,41 +216,51 @@ table.labs input:focus{outline:2px solid var(--accent);background:var(--surface)
 <main id="app"></main>
 <nav class="bottomnav hidden" id="bottomnav"></nav>
 <div id="modal"></div>
+<div id="viewerHost"></div>
+<div id="report" class="hidden"></div>
+<input type="file" id="imgPicker" accept="image/*" multiple class="hidden">
 
 <script>
 "use strict";
-/* ============ Storage (solo en este dispositivo) ============ */
+/* ============ Datos (solo en este dispositivo) ============ */
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20"];
-const LABS = [
-  ["hb","Hb"],["hto","Hto"],["gb","GB"],["neu","Neu %"],["linf","Linf %"],["plq","Plaquetas"],
-  ["glu","Glucosa"],["bun","BUN"],["cr","Creatinina"],["na","Na"],["k","K"],["cl","Cl"],
-  ["tp","TP"],["tpt","TPT"],["inr","INR"],["alb","Albúmina"],["pcr","PCR"],["lact","Lactato"]
+const LAB_GROUPS = [
+  ["Hematología",[["hb","Hb"],["hto","Hto"],["gb","GB"],["neu","Neutrófilos %"],["linf","Linfocitos %"],["plq","Plaquetas"]]],
+  ["Química / electrolitos",[["glu","Glucosa"],["bun","BUN"],["cr","Creatinina"],["na","Na"],["k","K"],["cl","Cl"],["ca","Ca"],["mg","Mg"],["p","P"]]],
+  ["Hepático / páncreas",[["bt","Bilirrubina total"],["bd","Bilirrubina directa"],["ast","AST (TGO)"],["alt","ALT (TGP)"],["fa","Fosfatasa alcalina"],["ggt","GGT"],["alb","Albúmina"],["amil","Amilasa"],["lip","Lipasa"]]],
+  ["Coagulación",[["tp","TP"],["tpt","TPT"],["inr","INR"],["fib","Fibrinógeno"]]],
+  ["Inflamación / otros",[["pcr","PCR"],["pct","Procalcitonina"],["vsg","VSG"],["lact","Lactato"]]]
 ];
+const LABS = LAB_GROUPS.flatMap(g=>g[1]);
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 function freshState(){
-  return { v:1, servicio:"Cirugía de Mujeres", beds:DEFAULT_BEDS.slice(), iso:["7A"],
+  return { v:2, servicio:"Cirugía de Mujeres", beds:DEFAULT_BEDS.slice(), iso:["7A"],
            patients:{}, altas:[], pinHash:null, lastBackup:null };
 }
 let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
-catch(e){ S = freshState(); }
-if(!S.iso) S.iso = ["7A"];
-if(!S.altas) S.altas = [];
+try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); } catch(e){ S = freshState(); }
+function migrate(){
+  if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[];
+  Object.values(S.patients).forEach(p=>{ if(!p.id) p.id=uid(); if(!p.imgs) p.imgs=[]; if(!p.labsExtra) p.labsExtra=[]; });
+  S.altas.forEach(a=>{ if(!a.p.id) a.p.id=uid(); if(!a.p.imgs) a.p.imgs=[]; });
+  S.v=2;
+}
+migrate();
 
 let saveTimer=null, lastSnap=0;
 function persist(){
   try{
+    clearTimeout(saveTimer); saveTimer=null;
     S.savedAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(S));
-    // instantáneas automáticas cada 20 min (para recuperar si borras algo por error)
     if(Date.now()-lastSnap > 20*60*1000){
       let snaps=[]; try{ snaps=JSON.parse(localStorage.getItem(SNAP_KEY))||[] }catch(e){}
       if(!snaps.length || Date.now()-snaps[0].t > 20*60*1000){
         snaps.unshift({t:Date.now(), d:JSON.stringify(S)});
-        snaps = snaps.slice(0,12);
-        localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
+        localStorage.setItem(SNAP_KEY, JSON.stringify(snaps.slice(0,12)));
       }
       lastSnap=Date.now();
     }
@@ -203,42 +271,86 @@ function persist(){
   }
 }
 function save(){ setSaveLabel("Guardando…"); clearTimeout(saveTimer); saveTimer=setTimeout(persist, 350); }
-window.addEventListener("pagehide", ()=>{ if(saveTimer){ clearTimeout(saveTimer); persist(); }});
-document.addEventListener("visibilitychange", ()=>{ if(document.hidden && saveTimer){ clearTimeout(saveTimer); persist(); }});
+window.addEventListener("pagehide", ()=>{ if(saveTimer) persist(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && saveTimer) persist(); });
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-
 function setSaveLabel(t, ok){ const el=document.getElementById("saveLbl"); if(el){ el.textContent=t; el.className="save"+(ok?" ok":""); } }
+
+/* ============ Imágenes (IndexedDB, también solo en el dispositivo) ============ */
+const IDB = (()=>{
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res,rej)=>{
+    const r = indexedDB.open("pasevisita-img",1);
+    r.onupgradeneeded = () => r.result.createObjectStore("imgs",{keyPath:"id"});
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => { const d=await db(); return new Promise((res,rej)=>{
+    const t=d.transaction("imgs",mode); const req=fn(t.objectStore("imgs"));
+    t.oncomplete=()=>res(req?req.result:undefined); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); };
+  return {
+    put: o => run("readwrite", s=>s.put(o)),
+    get: id => run("readonly", s=>s.get(id)),
+    del: id => run("readwrite", s=>s.delete(id)),
+    all: () => run("readonly", s=>s.getAll()),
+    keys: () => run("readonly", s=>s.getAllKeys())
+  };
+})();
+const imgCache = {};
+async function imgData(id){ if(imgCache[id]) return imgCache[id]; const o=await IDB.get(id).catch(()=>null); if(o) imgCache[id]=o.data; return o?o.data:null; }
+async function fillImgs(root=document){
+  for(const el of root.querySelectorAll("img[data-img]")){ const d=await imgData(el.dataset.img); if(d) el.src=d; }
+}
+function compress(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file); const im=new Image();
+    im.onload=()=>{ const max=1600; let w=im.naturalWidth, h=im.naturalHeight; const s=Math.min(1,max/Math.max(w,h));
+      w=Math.round(w*s); h=Math.round(h*s); const c=document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(im,0,0,w,h); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",0.8)); };
+    im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error("img")); };
+    im.src=url;
+  });
+}
+function allRefs(state=S){ const ids=new Set(); Object.values(state.patients).forEach(p=>(p.imgs||[]).forEach(i=>ids.add(i.id))); state.altas.forEach(a=>(a.p.imgs||[]).forEach(i=>ids.add(i.id))); return ids; }
+async function gcImages(){ // borra imágenes que ya no pertenecen a ningún paciente
+  try{ const refs=allRefs(); for(const k of await IDB.keys()){ if(!refs.has(k)){ await IDB.del(k); delete imgCache[k]; } } }catch(e){}
+}
 
 /* ============ Utilidades ============ */
 const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today0 = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
+const isoToday = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 function parseDate(s){ if(!s) return null; const [y,m,d]=s.split("-").map(Number); if(!y) return null; return new Date(y,m-1,d); }
 function daysSince(s){ const d=parseDate(s); if(!d) return null; return Math.round((today0()-d)/86400000); }
-function atbDay(s){ const n=daysSince(s); return n==null?null:n+1; } // el día de inicio = día 1
+function atbDay(s){ const n=daysSince(s); return n==null?null:n+1; }
 function fmtDate(s){ const d=parseDate(s); return d? d.toLocaleDateString("es",{day:"2-digit",month:"short"}) : ""; }
 function toast(t){ const el=document.createElement("div"); el.className="toast"; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(),2600); }
 function isIso(bed){ return S.iso.includes(bed); }
 function hasText(v){ return v!=null && String(v).trim()!==""; }
+function hasAllergy(p){ return hasText(p.antAlerg) && !/^\s*(niega|no|ninguna|negad[oa]s?|no refiere)\s*\.?\s*$/i.test(p.antAlerg); }
+function labsFilled(p){ return LABS.filter(([k])=>hasText(p.labs?.[k]?.i)||hasText(p.labs?.[k]?.a)); }
+function extraFilled(p){ return (p.labsExtra||[]).filter(x=>hasText(x.n)&&(hasText(x.i)||hasText(x.a))); }
 
 function blankPatient(){
-  return { nombre:"", edad:"", registro:"", fechaIngreso:new Date().toISOString().slice(0,10),
+  return { id:uid(), nombre:"", edad:"", registro:"", fechaIngreso:isoToday(),
     mc:"", hea:"", antMed:"", antQx:"", antTrauma:"", antGineco:"", antAlerg:"",
     pa:"", fc:"", fr:"", temp:"", sat:"", glu:"", peso:"", examen:"",
-    icIngreso:"", icActual:"", labsIngFecha:"", labsActFecha:"", labs:{}, labsOtrosIng:"", labsOtrosAct:"",
-    atb:[], plan:"" };
+    icIngreso:"", icActual:"", labsIngFecha:"", labsActFecha:"", labs:{}, labsExtra:[], labsOtrosIng:"", labsOtrosAct:"",
+    atb:[], plan:"", imgs:[] };
 }
 
 /* ============ Navegación ============ */
-let view = {name:"home"}; // {name:"patient", bed, tab:"resumen"|"editar"}
+let view = {name:"home"};
 let query = "";
 function go(v){ view=v; render(); window.scrollTo(0,0); }
-window.addEventListener("popstate", ()=>{ if(view.name!=="home"){ view={name:"home"}; render(); } });
+window.addEventListener("popstate", ()=>{
+  if($("#viewerHost").innerHTML){ $("#viewerHost").innerHTML=""; renderPatient(); return; }
+  if(!$("#report").classList.contains("hidden")){ closeReport(); return; }
+  if($("#modal").innerHTML){ closeSheet(); }
+  if(view.name!=="home"){ view={name:"home"}; render(); }
+});
 function pushPatient(bed, tab){ history.pushState({},""); go({name:"patient", bed, tab}); }
-
-function render(){
-  if(view.name==="home") renderHome(); else renderPatient();
-}
+function render(){ if(view.name==="home") renderHome(); else renderPatient(); }
 
 /* ============ Pantalla principal: camas ============ */
 function renderHome(){
@@ -252,8 +364,8 @@ function renderHome(){
   let backupWarn = "";
   const daysNoBackup = S.lastBackup ? Math.floor((Date.now()-S.lastBackup)/86400000) : null;
   if(occ>0 && (daysNoBackup===null || daysNoBackup>=1)){
-    backupWarn = `<div class="warnbox">💾 ${daysNoBackup===null?"Aún no has hecho un respaldo.":"Último respaldo hace "+daysNoBackup+" día(s)."}
-      <button onclick="exportBackup()">Respaldar</button></div>`;
+    backupWarn = `<div class="warnbox">💾 ${daysNoBackup===null?"Aún no tienes una copia de respaldo.":"Último respaldo hace "+daysNoBackup+" día(s)."}
+      <button onclick="openBackup()">¿Cómo respaldo?</button></div>`;
   }
   const cards = S.beds.map(b=>{
     const p = S.patients[b];
@@ -270,7 +382,8 @@ function renderHome(){
     (p.atb||[]).filter(a=>hasText(a.nombre)).forEach(a=>{
       const n=atbDay(a.inicio); tags.push(`<span class="tag atb">${esc(a.nombre.split(" ")[0])}${n?" D"+n:""}</span>`);
     });
-    if(hasText(p.antAlerg) && !/^\s*(niega|no|ninguna|negad[oa]s?)\s*\.?\s*$/i.test(p.antAlerg)) tags.push(`<span class="tag alg">⚠ Alergia</span>`);
+    if(hasAllergy(p)) tags.push(`<span class="tag alg">⚠ Alergia</span>`);
+    if((p.imgs||[]).length) tags.push(`<span class="tag">📷 ${p.imgs.length}</span>`);
     return `<button class="bed" onclick="pushPatient('${esc(b)}','resumen')">
       <div class="num">Cama ${esc(b)} ${isoTag}</div>
       <div class="name">${esc(p.nombre||"(sin nombre)")}${p.edad?`<span style="font-weight:400;color:var(--muted)"> · ${esc(p.edad)}a</span>`:""}</div>
@@ -283,7 +396,7 @@ function renderHome(){
     <div class="stats"><span class="chip">${occ}/${S.beds.length} camas ocupadas</span><span class="chip">${new Date().toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}</span></div>
     <div class="grid" id="grid">${cards || '<p class="empty-note">Sin resultados</p>'}</div>`;
 }
-function renderHomeGrid(){ // re-render sin perder foco del buscador
+function renderHomeGrid(){
   const pos = document.activeElement && document.activeElement.selectionStart;
   renderHome(); const s=$(".search"); s.focus(); try{s.setSelectionRange(pos,pos)}catch(e){}
 }
@@ -291,6 +404,7 @@ function newPatient(bed){ S.patients[bed]=blankPatient(); save(); pushPatient(be
 
 /* ============ Ficha del paciente ============ */
 function occupiedBeds(){ return S.beds.filter(b=>S.patients[b]); }
+function cur(){ return S.patients[view.bed]; }
 function renderPatient(){
   const b = view.bed, p = S.patients[b];
   if(!p){ go({name:"home"}); return; }
@@ -303,90 +417,89 @@ function renderPatient(){
   const prev = occ[i-1], next = occ[i+1];
   const nav = $("#bottomnav"); nav.classList.remove("hidden");
   nav.innerHTML = `
-    <button ${prev?"":"disabled style='opacity:.4'"} onclick="switchBed('${esc(prev||"")}')">‹ ${prev?"Cama "+esc(prev):""}</button>
-    <button ${next?"":"disabled style='opacity:.4'"} onclick="switchBed('${esc(next||"")}')">${next?"Cama "+esc(next):""} ›</button>`;
+    <button ${prev?"":"disabled"} onclick="switchBed('${esc(prev||"")}')">‹ ${prev?"Cama "+esc(prev):""}</button>
+    <button ${next?"":"disabled"} onclick="switchBed('${esc(next||"")}')">${next?"Cama "+esc(next):""} ›</button>`;
   const tabs = `<div class="tabs">
       <button class="${view.tab==="resumen"?"on":""}" onclick="setTab('resumen')">📋 Presentar</button>
       <button class="${view.tab==="editar"?"on":""}" onclick="setTab('editar')">✏️ Editar</button></div>`;
   $("#app").innerHTML = tabs + (view.tab==="resumen" ? summaryHTML(b,p) : editHTML(p));
-  if(view.tab==="editar"){ document.querySelectorAll("textarea").forEach(autosize); }
+  if(view.tab==="editar") document.querySelectorAll("textarea").forEach(autosize);
+  fillImgs($("#app"));
 }
 function setTab(t){ view.tab=t; renderPatient(); window.scrollTo(0,0); }
 function switchBed(b){ if(!b) return; view.bed=b; renderPatient(); window.scrollTo(0,0); }
 
 /* --- Resumen para el pase de visita --- */
-function sec(title, content, cls=""){
-  return `<div class="sum-sec ${cls}"><h3>${title}</h3>${content}</div>`;
-}
+function sec(title, content, cls=""){ return `<div class="sum-sec ${cls}"><h3>${title}</h3>${content}</div>`; }
 function txt(v){ return hasText(v) ? `<p>${esc(v)}</p>` : `<p class="empty-note">—</p>`; }
-function labTrend(a,b){
-  const x=parseFloat(String(a).replace(",",".")), y=parseFloat(String(b).replace(",","."));
-  if(isNaN(x)||isNaN(y)||x===y) return "";
-  return y>x ? ' <span class="up">↑</span>' : ' <span class="down">↓</span>';
+function num(v){ return parseFloat(String(v).replace(",",".")); }
+function labTrend(a,b){ const x=num(a), y=num(b); if(isNaN(x)||isNaN(y)||x===y) return ""; return y>x ? ' <span class="up">↑</span>' : ' <span class="down">↓</span>'; }
+function thumbsHTML(p, editable){
+  if(!(p.imgs||[]).length) return editable? "" : `<p class="empty-note">—</p>`;
+  return `<div class="thumbs">${p.imgs.map(im=>`<button class="thumb" onclick="openViewer('${im.id}',${editable})"><img data-img="${im.id}" alt=""><span>${esc(im.cap||new Date(im.t).toLocaleDateString("es"))}</span></button>`).join("")}</div>`;
 }
 function summaryHTML(b,p){
   const d = daysSince(p.fechaIngreso);
   const meta = [p.edad?p.edad+" años":"", p.registro?"Reg. "+p.registro:"", p.fechaIngreso?"Ingreso "+fmtDate(p.fechaIngreso):"", d!=null?"Día "+d+" de hospitalización":""].filter(Boolean).join(" · ");
-  let h = `<div class="sum-head"><div class="big">${esc(p.nombre||"(sin nombre)")}</div><div class="meta">${esc(meta)}</div></div>`;
+  let h = `<div class="sum-head"><div class="big">${esc(p.nombre||"(sin nombre)")}</div><div class="meta">${esc(meta)}</div>
+    <div class="actions"><button onclick="openReport()">📄 Informe</button><button onclick="pickImages()">📷 Foto</button></div></div>`;
 
-  const alg = hasText(p.antAlerg) && !/^\s*(niega|no|ninguna|negad[oa]s?)\s*\.?\s*$/i.test(p.antAlerg);
-  if(hasText(p.antAlerg)) h += sec(alg?"⚠ Alergias":"Alergias", txt(p.antAlerg), alg?"alert":"");
-
+  if(hasText(p.antAlerg)) h += sec(hasAllergy(p)?"⚠ Alergias":"Alergias", txt(p.antAlerg), hasAllergy(p)?"alert":"");
   h += sec("Impresión clínica actual", txt(p.icActual));
   h += sec("Impresión clínica de ingreso", txt(p.icIngreso));
 
   const atbs = (p.atb||[]).filter(a=>hasText(a.nombre));
   if(atbs.length){
-    h += sec("Cobertura antibiótica", atbs.map(a=>{
-      const n=atbDay(a.inicio);
-      return `<p><b>${esc(a.nombre)}</b>${n?` — <span style="color:var(--accent);font-weight:700">Día ${n}</span>`:""}${a.inicio?` <span class="k">(inicio ${fmtDate(a.inicio)})</span>`:""}</p>`;
-    }).join(""));
+    h += sec("Cobertura antibiótica", atbs.map(a=>{ const n=atbDay(a.inicio);
+      return `<p><b>${esc(a.nombre)}</b>${n?` — <span style="color:var(--accent);font-weight:700">Día ${n}</span>`:""}${a.inicio?` <span class="k">(inicio ${fmtDate(a.inicio)})</span>`:""}</p>`; }).join(""));
   }
-
   h += sec("Motivo de consulta", txt(p.mc));
   h += sec("Historia de la enfermedad actual", txt(p.hea));
-
   const ants = [["Médicos",p.antMed],["Quirúrgicos",p.antQx],["Traumáticos",p.antTrauma],["Gineco-obstétricos",p.antGineco]];
   h += sec("Antecedentes", ants.map(([k,v])=>`<p><span class="k">${k}:</span> ${hasText(v)?esc(v):'<span class="empty-note">—</span>'}</p>`).join(""));
-
-  const vit = [["PA",p.pa,"mmHg"],["FC",p.fc,"lpm"],["FR",p.fr,"rpm"],["T°",p.temp,"°C"],["SatO₂",p.sat,"%"],["Glucometría",p.glu,"mg/dL"],["Peso",p.peso,"kg"]].filter(v=>hasText(v[1]));
+  const vit = vitalsList(p);
   h += sec("Signos vitales", vit.length ? `<div class="vitals">${vit.map(v=>`<div class="vital"><span>${v[0]}</span><b>${esc(v[1])}</b></div>`).join("")}</div>` : `<p class="empty-note">—</p>`);
   h += sec("Examen físico", txt(p.examen));
 
-  const rows = LABS.filter(([k])=>hasText(p.labs?.[k]?.i)||hasText(p.labs?.[k]?.a));
-  if(rows.length || hasText(p.labsOtrosIng) || hasText(p.labsOtrosAct)){
+  const rows = labsFilled(p), xr = extraFilled(p);
+  if(rows.length || xr.length || hasText(p.labsOtrosIng) || hasText(p.labsOtrosAct)){
     let t = `<table class="labs"><tr><th></th><th>Ingreso ${p.labsIngFecha?fmtDate(p.labsIngFecha):""}</th><th>Actual ${p.labsActFecha?fmtDate(p.labsActFecha):""}</th></tr>`;
     t += rows.map(([k,l])=>{ const v=p.labs[k]||{}; return `<tr><td>${l}</td><td>${esc(v.i||"")}</td><td><b>${esc(v.a||"")}</b>${labTrend(v.i,v.a)}</td></tr>`; }).join("");
+    t += xr.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.i||"")}</td><td><b>${esc(x.a||"")}</b>${labTrend(x.i,x.a)}</td></tr>`).join("");
     t += `</table>`;
     if(hasText(p.labsOtrosIng)) t += `<p style="margin-top:8px"><span class="k">Otros (ingreso):</span> ${esc(p.labsOtrosIng)}</p>`;
     if(hasText(p.labsOtrosAct)) t += `<p style="margin-top:4px"><span class="k">Otros (actual):</span> ${esc(p.labsOtrosAct)}</p>`;
     h += sec("Laboratorios", t);
   } else h += sec("Laboratorios", `<p class="empty-note">—</p>`);
-
   h += sec("Plan / pendientes", txt(p.plan));
+  h += sec(`Imágenes (${(p.imgs||[]).length})`, thumbsHTML(p,false));
   return h;
 }
+function vitalsList(p){ return [["PA",p.pa],["FC",p.fc],["FR",p.fr],["T°",p.temp],["SatO₂",p.sat],["Glucometría",p.glu],["Peso",p.peso]].filter(v=>hasText(v[1])); }
 
 /* --- Formulario de edición --- */
 function F(key,label,opts={}){
-  const p = S.patients[view.bed]; const v = esc(p[key]??"");
+  const p = cur(); const v = esc(p[key]??"");
   const cls = opts.cls?` ${opts.cls}`:"";
   if(opts.type==="area") return `<div class="field${cls}"><label>${label}</label><textarea data-k="${key}" oninput="upd(this);autosize(this)" placeholder="${esc(opts.ph||"")}">${v}</textarea>${opts.hint?`<div class="hint">${opts.hint}</div>`:""}</div>`;
-  return `<div class="field${cls}"><label>${label}</label><input data-k="${key}" type="${opts.type||"text"}" ${opts.im?`inputmode="${opts.im}"`:""} value="${v}" oninput="upd(this)" placeholder="${esc(opts.ph||"")}">${opts.hint?`<div class="hint">${opts.hint}</div>`:""}</div>`;
+  return `<div class="field${cls}"><label>${label}</label><input data-k="${key}" type="${opts.type||"text"}" ${opts.im?`inputmode="${opts.im}"`:""} value="${v}" oninput="upd(this)" placeholder="${esc(opts.ph||"")}"><div class="hint">${opts.hint||""}</div></div>`;
 }
 function card(id,title,inner,open=true){ return `<details class="card" id="${id}" ${open?"open":""}><summary>${title}</summary><div class="body">${inner}</div></details>`; }
 function editHTML(p){
   const d = daysSince(p.fechaIngreso);
-  const jump = `<div class="jump">${[["s-gen","Generales"],["s-ic","Impresión"],["s-mc","MC / HEA"],["s-ant","Antecedentes"],["s-ef","Examen"],["s-lab","Labs"],["s-atb","Antibióticos"],["s-plan","Plan"]]
+  const jump = `<div class="jump">${[["s-gen","Generales"],["s-ic","Impresión"],["s-mc","MC / HEA"],["s-ant","Antecedentes"],["s-ef","Examen"],["s-lab","Labs"],["s-atb","Antibióticos"],["s-plan","Plan"],["s-img","Imágenes"]]
     .map(([id,l])=>`<button onclick="jumpTo('${id}')">${l}</button>`).join("")}</div>`;
-  const labRows = LABS.map(([k,l])=>{
-    const v=(p.labs&&p.labs[k])||{};
-    return `<tr><td>${l}</td><td><input inputmode="decimal" value="${esc(v.i||"")}" oninput="updLab('${k}','i',this.value)"></td><td><input inputmode="decimal" value="${esc(v.a||"")}" oninput="updLab('${k}','a',this.value)"></td></tr>`;
+  const labGroups = LAB_GROUPS.map(([g,items],gi)=>{
+    const filled = items.filter(([k])=>hasText(p.labs?.[k]?.i)||hasText(p.labs?.[k]?.a)).length;
+    const rows = items.map(([k,l])=>{ const v=(p.labs&&p.labs[k])||{};
+      return `<tr><td>${l}</td><td><input inputmode="decimal" value="${esc(v.i||"")}" oninput="updLab('${k}','i',this.value)"></td><td><input inputmode="decimal" value="${esc(v.a||"")}" oninput="updLab('${k}','a',this.value)"></td></tr>`; }).join("");
+    return `<details class="sub" ${gi<2||filled?"open":""}><summary>${g} <span class="cnt">${filled?"· "+filled+" con datos":""}</span></summary>
+      <div class="inner"><table class="labs"><tr><th></th><th>Ingreso</th><th>Actual</th></tr>${rows}</table></div></details>`;
   }).join("");
   return jump +
   card("s-gen","👤 Datos generales",
     F("nombre","Nombre",{ph:"Nombre completo"}) +
-    `<div class="row">${F("edad","Edad",{im:"numeric"})}${F("registro","No. registro / expediente")}</div>` +
+    `<div class="row">${F("edad","Edad",{im:"numeric"})}${F("registro","No. registro")}</div>` +
     F("fechaIngreso","Fecha de ingreso",{type:"date",hint: d!=null?`Día ${d} de hospitalización`:""})) +
   card("s-ic","🩺 Impresión clínica",
     F("icActual","Impresión clínica actual",{type:"area"}) +
@@ -407,46 +520,93 @@ function editHTML(p){
     F("examen","Examen físico",{type:"area"})) +
   card("s-lab","🧪 Laboratorios",
     `<div class="row">${F("labsIngFecha","Fecha labs ingreso",{type:"date"})}${F("labsActFecha","Fecha labs actuales",{type:"date"})}</div>
-     <table class="labs"><tr><th></th><th>Ingreso</th><th>Actual</th></tr>${labRows}</table>
-     <div style="height:10px"></div>` +
-    F("labsOtrosIng","Otros labs / imágenes (ingreso)",{type:"area"}) +
-    F("labsOtrosAct","Otros labs / imágenes (actual)",{type:"area"})) +
+     ${labGroups}
+     <details class="sub" open><summary>Otros laboratorios (los que tú agregues)</summary><div class="inner">
+       <div id="xlabList">${xlabHTML(p)}</div>
+       <button class="addbtn" onclick="addXlab()">+ Agregar laboratorio</button></div></details>
+     <div style="height:6px"></div>` +
+    F("labsOtrosIng","Notas / imágenes diagnósticas (ingreso)",{type:"area",ph:"Ej.: USG abdominal: …"}) +
+    F("labsOtrosAct","Notas / imágenes diagnósticas (actual)",{type:"area"})) +
   card("s-atb","💊 Cobertura antibiótica", `<div id="atbList">${atbListHTML(p)}</div><button class="addbtn" onclick="addAtb()">+ Agregar antibiótico</button>`) +
-  card("s-plan","✅ Plan / pendientes", F("plan","Plan y pendientes",{type:"area"}));
+  card("s-plan","✅ Plan / pendientes", F("plan","Plan y pendientes",{type:"area"})) +
+  card("s-img","📷 Imágenes", `<div id="imgList">${thumbsHTML(p,true)}</div><button class="bigbtn" onclick="pickImages()">📷 Adjuntar imagen</button>
+    <div class="hint" style="margin-top:6px">Toma una foto o elígela de tu galería (heridas, resultados, estudios). Se guardan solo en este teléfono.</div>`);
 }
+function xlabHTML(p){
+  const xs=p.labsExtra||[];
+  if(!xs.length) return `<p class="hint" style="margin:0 0 8px">Ej.: Gasometría, Troponina, Ferritina, Hemocultivo…</p>`;
+  return `<div class="xlab" style="font-size:11px;color:var(--muted);font-weight:650;text-transform:uppercase"><span>Nombre</span><span>Ingreso</span><span>Actual</span><span></span></div>` +
+    xs.map((x,i)=>`<div class="xlab"><input placeholder="Nombre" value="${esc(x.n)}" oninput="updXlab(${i},'n',this.value)"><input inputmode="decimal" value="${esc(x.i||"")}" oninput="updXlab(${i},'i',this.value)"><input inputmode="decimal" value="${esc(x.a||"")}" oninput="updXlab(${i},'a',this.value)"><button class="del" onclick="delXlab(${i})" aria-label="Quitar">✕</button></div>`).join("");
+}
+function addXlab(){ const p=cur(); p.labsExtra=p.labsExtra||[]; p.labsExtra.push({n:"",i:"",a:""}); save(); $("#xlabList").innerHTML=xlabHTML(p); const ins=document.querySelectorAll("#xlabList .xlab input:first-child"); ins[ins.length-1]?.focus(); }
+function updXlab(i,k,v){ cur().labsExtra[i][k]=v; save(); }
+function delXlab(i){ if(!confirm("¿Quitar este laboratorio?")) return; cur().labsExtra.splice(i,1); save(); $("#xlabList").innerHTML=xlabHTML(cur()); }
+
 function atbListHTML(p){
-  return (p.atb||[]).map((a,i)=>{
-    const n=atbDay(a.inicio);
+  return (p.atb||[]).map((a,i)=>{ const n=atbDay(a.inicio);
     return `<div class="atb-row">
       <input placeholder="Antibiótico y dosis" value="${esc(a.nombre)}" oninput="updAtb(${i},'nombre',this.value)">
       <input type="date" value="${esc(a.inicio)}" onchange="updAtb(${i},'inicio',this.value);refreshAtb()">
       <button class="del" onclick="delAtb(${i})" aria-label="Quitar">✕</button>
-      <div class="atb-day">${n?`Día ${n} de cobertura`:"Elige la fecha de inicio"}</div></div>`;
-  }).join("");
+      <div class="atb-day">${n?`Día ${n} de cobertura`:"Elige la fecha de inicio"}</div></div>`; }).join("");
 }
 function jumpTo(id){ const el=document.getElementById(id); el.open=true; el.scrollIntoView({behavior:"smooth",block:"start"}); }
 function autosize(el){ el.style.height="auto"; el.style.height=(el.scrollHeight+2)+"px"; }
 function upd(el){
-  const p=S.patients[view.bed]; p[el.dataset.k]=el.value; p.updated=Date.now(); save();
+  const p=cur(); p[el.dataset.k]=el.value; p.updated=Date.now(); save();
   if(el.dataset.k==="nombre"){ const s=document.querySelector(".bar h1 small"); if(s) s.textContent=el.value||"Paciente nuevo"; }
   if(el.dataset.k==="fechaIngreso"){ const d=daysSince(el.value); const h=el.parentNode.querySelector(".hint"); if(h) h.textContent=d!=null?`Día ${d} de hospitalización`:""; }
 }
-function updLab(k,w,v){ const p=S.patients[view.bed]; p.labs=p.labs||{}; p.labs[k]=p.labs[k]||{}; p.labs[k][w]=v; save(); }
-function addAtb(){ const p=S.patients[view.bed]; p.atb=p.atb||[]; p.atb.push({nombre:"",inicio:new Date().toISOString().slice(0,10)}); save(); refreshAtb(); const ins=document.querySelectorAll("#atbList .atb-row input:first-child"); ins[ins.length-1]?.focus(); }
-function updAtb(i,k,v){ S.patients[view.bed].atb[i][k]=v; save(); }
-function delAtb(i){ if(!confirm("¿Quitar este antibiótico?")) return; S.patients[view.bed].atb.splice(i,1); save(); refreshAtb(); }
-function refreshAtb(){ $("#atbList").innerHTML = atbListHTML(S.patients[view.bed]); }
+function updLab(k,w,v){ const p=cur(); p.labs=p.labs||{}; p.labs[k]=p.labs[k]||{}; p.labs[k][w]=v; save(); }
+function addAtb(){ const p=cur(); p.atb=p.atb||[]; p.atb.push({nombre:"",inicio:isoToday()}); save(); refreshAtb(); const ins=document.querySelectorAll("#atbList .atb-row input:first-child"); ins[ins.length-1]?.focus(); }
+function updAtb(i,k,v){ cur().atb[i][k]=v; save(); }
+function delAtb(i){ if(!confirm("¿Quitar este antibiótico?")) return; cur().atb.splice(i,1); save(); refreshAtb(); }
+function refreshAtb(){ $("#atbList").innerHTML = atbListHTML(cur()); }
 
-/* ============ Menús ============ */
+/* --- Imágenes: adjuntar / ver / borrar --- */
+function pickImages(){ const inp=$("#imgPicker"); inp.value=""; inp.click(); }
+$("#imgPicker").addEventListener("change", async e=>{
+  const files=[...e.target.files]; if(!files.length || !cur()) return;
+  const p=cur(); toast("Guardando "+files.length+" imagen(es)…");
+  let ok=0;
+  for(const f of files){
+    try{ const data=await compress(f); const id=uid(); await IDB.put({id, pid:p.id, data, t:Date.now()});
+      imgCache[id]=data; p.imgs=p.imgs||[]; p.imgs.push({id, cap:"", t:Date.now()}); ok++; }
+    catch(err){ toast("No se pudo guardar una imagen"); }
+  }
+  persist(); renderPatient(); if(ok) toast(ok+" imagen(es) guardada(s)");
+  if(view.tab==="editar") setTimeout(()=>jumpTo("s-img"),50);
+});
+async function openViewer(id, editable){
+  const p=cur(); const im=(p.imgs||[]).find(x=>x.id===id); if(!im) return;
+  history.pushState({viewer:1},"");
+  const data=await imgData(id);
+  $("#viewerHost").innerHTML = `<div class="viewer">
+    <div class="top"><button class="ibtn" onclick="closeViewer()">✕ Cerrar</button><span style="flex:1"></span>
+      <button class="ibtn" style="background:#3b1a18;color:#f87171" onclick="delImage('${id}')">🗑 Borrar</button></div>
+    <div class="imgwrap"><img src="${data||""}" alt=""></div>
+    <div class="cap"><input placeholder="Descripción (ej.: herida POP día 2)" value="${esc(im.cap||"")}" oninput="setCap('${id}',this.value)"></div></div>`;
+}
+function setCap(id,v){ const im=cur().imgs.find(x=>x.id===id); if(im){ im.cap=v; save(); } }
+function closeViewer(){ if($("#viewerHost").innerHTML) history.back(); }
+async function delImage(id){
+  if(!confirm("¿Borrar esta imagen? No se puede deshacer.")) return;
+  const p=cur(); p.imgs=p.imgs.filter(x=>x.id!==id); persist();
+  await IDB.del(id).catch(()=>{}); delete imgCache[id]; closeViewer(); toast("Imagen borrada");
+}
+
+/* ============ Hojas / menús ============ */
 function sheet(html){ $("#modal").innerHTML = `<div class="overlay" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`; }
 function closeSheet(){ $("#modal").innerHTML=""; }
 
 function openPatientMenu(){
   const b=view.bed;
-  sheet(`<h2>Cama ${esc(b)}</h2>
-    <button class="opt" onclick="copySummary()">📋 Copiar resumen como texto<small>Para entrega de turno o notas</small></button>
+  sheet(`<h2>Cama ${esc(b)} · ${esc(cur().nombre||"")}</h2>
+    <button class="opt" onclick="closeSheet();openReport()">📄 Generar informe<small>Para imprimir, guardar en PDF o compartir</small></button>
+    <button class="opt" onclick="copySummary()">📋 Copiar resumen como texto<small>Para entrega de turno</small></button>
     <button class="opt" onclick="moveBed()">↔️ Trasladar a otra cama</button>
-    <button class="opt danger" onclick="discharge()">🏠 Dar de alta / liberar cama<small>Se guarda en “Altas recientes” por si lo necesitas</small></button>
+    <button class="opt" onclick="discharge()">🏠 Dar de alta (archivar)<small>Libera la cama y guarda la ficha en “Altas recientes”</small></button>
+    <button class="opt danger" onclick="askDelete()">🗑 Eliminar paciente definitivamente<small>Borra la ficha y sus imágenes. La cama queda libre.</small></button>
     <button class="opt" onclick="closeSheet()">Cancelar</button>`);
 }
 function moveBed(){
@@ -455,11 +615,48 @@ function moveBed(){
 }
 function doMove(to){ S.patients[to]=S.patients[view.bed]; delete S.patients[view.bed]; persist(); closeSheet(); view.bed=to; renderPatient(); toast("Trasladada a cama "+to); }
 function discharge(){
-  const p=S.patients[view.bed];
-  if(!confirm(`¿Dar de alta a ${p.nombre||"esta paciente"} y liberar la cama ${view.bed}?`)) return;
-  S.altas.unshift({bed:view.bed, fecha:Date.now(), p}); S.altas=S.altas.slice(0,40);
-  delete S.patients[view.bed]; persist(); closeSheet(); history.back(); toast("Cama liberada");
+  const p=cur();
+  if(!confirm(`¿Dar de alta a ${p.nombre||"esta paciente"} y liberar la cama ${view.bed}?\n\nLa ficha se guarda en “Altas recientes”.`)) return;
+  S.altas.unshift({bed:view.bed, fecha:Date.now(), p}); delete S.patients[view.bed];
+  persist(); closeSheet(); history.back(); toast("Cama liberada");
 }
+
+/* --- Eliminación definitiva con doble confirmación --- */
+let pendingDelete=null;
+function deleteSheet(title, detail, word){
+  sheet(`<h2>🗑 ${title}</h2>
+    <div class="info">${detail}<br><br><b>Esto no se puede deshacer.</b> Si quieres conservarla, mejor usa “Dar de alta” o exporta un respaldo antes.</div>
+    <p>Para confirmar, escribe <b style="color:var(--danger)">${word}</b>:</p>
+    <input class="confirm-input" id="delWord" autocomplete="off" autocapitalize="characters" oninput="$('#delGo').disabled=this.value.trim().toUpperCase()!=='${word}'">
+    <button class="opt danger" id="delGo" disabled style="align-items:center" onclick="runDelete()">Eliminar definitivamente</button>
+    <button class="opt" onclick="pendingDelete=null;closeSheet()">Cancelar</button>`);
+  setTimeout(()=>$("#delWord")?.focus(),150);
+}
+function askDelete(){
+  const p=cur(); pendingDelete={type:"patient", bed:view.bed};
+  deleteSheet("Eliminar paciente", `Se borrará la ficha completa de <b>${esc(p.nombre||"(sin nombre)")}</b> (cama ${esc(view.bed)}) y sus ${(p.imgs||[]).length} imagen(es). La cama ${esc(view.bed)} quedará libre.`, "ELIMINAR");
+}
+async function purgeFromSnapshots(ids){
+  try{ let s=JSON.parse(localStorage.getItem(SNAP_KEY))||[];
+    s=s.map(x=>{ const d=JSON.parse(x.d);
+      Object.keys(d.patients).forEach(k=>{ if(ids.includes(d.patients[k].id)) delete d.patients[k]; });
+      d.altas=(d.altas||[]).filter(a=>!ids.includes(a.p.id)); return {t:x.t, d:JSON.stringify(d)}; });
+    localStorage.setItem(SNAP_KEY, JSON.stringify(s)); }catch(e){}
+}
+async function runDelete(){
+  const pd=pendingDelete; pendingDelete=null; if(!pd) return;
+  let ids=[];
+  if(pd.type==="patient"){ const p=S.patients[pd.bed]; if(!p) return; ids=[p.id]; delete S.patients[pd.bed]; }
+  if(pd.type==="alta"){ const a=S.altas[pd.i]; if(!a) return; ids=[a.p.id]; S.altas.splice(pd.i,1); }
+  if(pd.type==="altas"){ ids=S.altas.map(a=>a.p.id); S.altas=[]; }
+  persist(); await purgeFromSnapshots(ids); await gcImages();
+  closeSheet();
+  if(pd.type==="patient"){ history.back(); }
+  else render();
+  toast("Eliminado definitivamente");
+}
+
+/* --- Resúmenes en texto --- */
 function summaryText(b,p){
   const d=daysSince(p.fechaIngreso); const L=[];
   L.push(`CAMA ${b}${isIso(b)?" (AISLAMIENTO)":""} — ${p.nombre||""}${p.edad?", "+p.edad+" años":""}${p.registro?" — Reg. "+p.registro:""}`);
@@ -468,47 +665,126 @@ function summaryText(b,p){
   if(hasText(p.icActual)) L.push(`IC actual: ${p.icActual}`);
   if(hasText(p.icIngreso)) L.push(`IC ingreso: ${p.icIngreso}`);
   (p.atb||[]).filter(a=>hasText(a.nombre)).forEach(a=>{const n=atbDay(a.inicio); L.push(`ATB: ${a.nombre}${n?" — día "+n:""}`);});
-  const vit=[["PA",p.pa],["FC",p.fc],["FR",p.fr],["T",p.temp],["Sat",p.sat],["Glu",p.glu]].filter(v=>hasText(v[1])).map(v=>v[0]+" "+v[1]).join(", ");
+  const vit=vitalsList(p).map(v=>v[0]+" "+v[1]).join(", ");
   if(vit) L.push(`SV: ${vit}`);
-  const labs=LABS.filter(([k])=>hasText(p.labs?.[k]?.a)||hasText(p.labs?.[k]?.i)).map(([k,l])=>{const v=p.labs[k]; return `${l} ${v.i||"-"}→${v.a||"-"}`;}).join(", ");
+  const labs=[...labsFilled(p).map(([k,l])=>{const v=p.labs[k]; return `${l} ${v.i||"-"}→${v.a||"-"}`;}), ...extraFilled(p).map(x=>`${x.n} ${x.i||"-"}→${x.a||"-"}`)].join(", ");
   if(labs) L.push(`Labs (ingreso→actual): ${labs}`);
   if(hasText(p.plan)) L.push(`Plan: ${p.plan}`);
   return L.join("\n");
 }
-function copySummary(){
-  const t=summaryText(view.bed,S.patients[view.bed]);
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Resumen copiado")).catch(()=>{ prompt("Copia el texto:",t); });
-  closeSheet();
+function copyText(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copiado")).catch(()=>prompt("Copia el texto:",t)); }
+function copySummary(){ copyText(summaryText(view.bed,cur())); closeSheet(); }
+
+/* ============ Informe del paciente ============ */
+let reportImgs = true;
+async function openReport(noPush){
+  const b=view.bed, p=cur(); if(!p) return;
+  if(noPush!==true) history.pushState({report:1},"");
+  const r=$("#report"); r.classList.remove("hidden");
+  const d=daysSince(p.fechaIngreso);
+  const P=(label,v)=>hasText(v)?`<p><b>${label}:</b> ${esc(v)}</p>`:"";
+  const S2=(title,body)=>body?`<h2>${title}</h2>${body}`:"";
+  const rows=labsFilled(p), xr=extraFilled(p);
+  let labs="";
+  if(rows.length||xr.length){
+    labs=`<table><tr><th>Laboratorio</th><th>Ingreso ${p.labsIngFecha?"("+fmtDate(p.labsIngFecha)+")":""}</th><th>Actual ${p.labsActFecha?"("+fmtDate(p.labsActFecha)+")":""}</th></tr>`+
+      rows.map(([k,l])=>{const v=p.labs[k]; return `<tr><td>${l}</td><td>${esc(v.i||"")}</td><td>${esc(v.a||"")}</td></tr>`;}).join("")+
+      xr.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.i||"")}</td><td>${esc(x.a||"")}</td></tr>`).join("")+`</table>`;
+  }
+  labs += P("Otros (ingreso)",p.labsOtrosIng) + P("Otros (actual)",p.labsOtrosAct);
+  const atb=(p.atb||[]).filter(a=>hasText(a.nombre)).map(a=>{const n=atbDay(a.inicio); return `<p>• ${esc(a.nombre)}${a.inicio?` — inicio ${fmtDate(a.inicio)}`:""}${n?` — <b>día ${n}</b>`:""}</p>`;}).join("");
+  const vit=vitalsList(p).map(v=>`${v[0]}: <b>${esc(v[1])}</b>`).join(" &nbsp;·&nbsp; ");
+  const imgs=(p.imgs||[]).length && reportImgs ? `<h2>Imágenes</h2><div class="imgs">${p.imgs.map(im=>`<figure><img data-img="${im.id}" alt=""><figcaption>${esc(im.cap||"")} ${new Date(im.t).toLocaleDateString("es")}</figcaption></figure>`).join("")}</div>` : "";
+  r.innerHTML = `
+    <div class="rbar">
+      <button onclick="history.back()">‹ Cerrar</button>
+      <button class="pri" onclick="window.print()">🖨 Imprimir / PDF</button>
+      <button onclick="shareReportText()">📤 Texto</button>
+      ${(p.imgs||[]).length?`<label><input type="checkbox" ${reportImgs?"checked":""} onchange="reportImgs=this.checked;openReport(true)"> Imágenes</label>`:""}
+    </div>
+    <div class="paper">
+      <h1>Informe clínico — ${esc(p.nombre||"(sin nombre)")}</h1>
+      <div class="sub-h">${esc(S.servicio)} · Cama ${esc(b)}${isIso(b)?" (aislamiento)":""} · Generado el ${new Date().toLocaleString("es",{dateStyle:"long",timeStyle:"short"})}</div>
+      <div class="grid2">
+        ${P("Edad",p.edad?p.edad+" años":"")}${P("Registro",p.registro)}
+        ${P("Fecha de ingreso",p.fechaIngreso?parseDate(p.fechaIngreso).toLocaleDateString("es",{dateStyle:"long"}):"")}${P("Días de hospitalización",d!=null?String(d):"")}
+      </div>
+      ${hasText(p.antAlerg)?`<div class="${hasAllergy(p)?"alg":""}">${hasAllergy(p)?"⚠ ":""}Alergias: ${esc(p.antAlerg)}</div>`:""}
+      ${S2("Impresión clínica", P("Actual",p.icActual)+P("De ingreso",p.icIngreso))}
+      ${S2("Motivo de consulta", hasText(p.mc)?`<p>${esc(p.mc)}</p>`:"")}
+      ${S2("Historia de la enfermedad actual", hasText(p.hea)?`<p>${esc(p.hea)}</p>`:"")}
+      ${S2("Antecedentes", P("Médicos",p.antMed)+P("Quirúrgicos",p.antQx)+P("Traumáticos",p.antTrauma)+P("Gineco-obstétricos",p.antGineco))}
+      ${S2("Signos vitales", vit?`<p>${vit}</p>`:"")}
+      ${S2("Examen físico", hasText(p.examen)?`<p>${esc(p.examen)}</p>`:"")}
+      ${S2("Laboratorios", labs)}
+      ${S2("Cobertura antibiótica", atb)}
+      ${S2("Plan / pendientes", hasText(p.plan)?`<p>${esc(p.plan)}</p>`:"")}
+      ${imgs}
+      <div class="sign"><div>Médico responsable</div><div>Firma y sello</div></div>
+    </div>`;
+  window.scrollTo(0,0); r.scrollTop=0;
+  await fillImgs(r);
+}
+function closeReport(){ $("#report").classList.add("hidden"); $("#report").innerHTML=""; }
+function shareReportText(){
+  const t=summaryText(view.bed,cur());
+  if(navigator.share) navigator.share({title:"Informe "+(cur().nombre||""), text:t}).catch(()=>{}); else copyText(t);
 }
 
-function openMenu(){
+/* ============ Menú principal ============ */
+async function storageInfo(){
+  try{ const e=await navigator.storage.estimate(); return `${(e.usage/1048576).toFixed(1)} MB usados`; }catch(e){ return ""; }
+}
+async function openMenu(){
   const last = S.lastBackup ? new Date(S.lastBackup).toLocaleString("es") : "nunca";
+  const st = await storageInfo();
   sheet(`<h2>Menú</h2>
-    <button class="opt" onclick="exportBackup()">💾 Exportar respaldo<small>Último: ${esc(last)}. Guárdalo en Archivos, Drive o envíalo a ti mismo.</small></button>
-    <button class="opt" onclick="importBackup()">📥 Restaurar desde respaldo</button>
+    <button class="opt" onclick="openBackup()">💾 Respaldo de datos<small>Último respaldo: ${esc(last)}</small></button>
+    <button class="opt" onclick="importBackup()">📥 Restaurar desde un respaldo</button>
     <button class="opt" onclick="copyAll()">📋 Copiar resumen de todas las camas</button>
-    <button class="opt" onclick="showAltas()">🗂 Altas recientes (${S.altas.length})</button>
+    <button class="opt" onclick="showAltas()">🗂 Altas recientes (${S.altas.length})<small>Reingresar o eliminar definitivamente</small></button>
     <button class="opt" onclick="showSnaps()">⏪ Versiones automáticas<small>Recupera datos si borraste algo por error</small></button>
     <button class="opt" onclick="editBeds()">🛏 Servicio y camas<small>${esc(S.servicio)} · ${S.beds.length} camas</small></button>
     <button class="opt" onclick="setPin()">🔒 ${S.pinHash?"Cambiar / quitar PIN":"Proteger con PIN"}</button>
     <button class="opt" onclick="closeSheet()">Cerrar</button>
-    <p>🔐 Los datos se guardan <b>solo en este teléfono</b>, funcionan sin internet y no se envían a ningún servidor.</p>`);
+    <p>🔐 Todo se guarda <b>solo en este teléfono</b> y funciona sin internet. ${esc(st)}</p>`);
 }
-function copyAll(){
-  const t = occupiedBeds().map(b=>summaryText(b,S.patients[b])).join("\n\n————————\n\n");
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copiado")).catch(()=>prompt("Copia el texto:",t));
-  closeSheet();
-}
+function copyAll(){ copyText(occupiedBeds().map(b=>summaryText(b,S.patients[b])).join("\n\n————————\n\n")); closeSheet(); }
 
 /* --- Respaldo --- */
-async function exportBackup(){
+function openBackup(){
+  const last = S.lastBackup ? new Date(S.lastBackup).toLocaleString("es") : "nunca";
+  const nImg = Object.values(S.patients).reduce((n,p)=>n+(p.imgs||[]).length,0) + S.altas.reduce((n,a)=>n+(a.p.imgs||[]).length,0);
+  sheet(`<h2>💾 Respaldo de datos</h2>
+    <div class="info">
+      <b>¿Dónde se guarda lo que escribo?</b><br>
+      Todo se guarda <b>automáticamente en este iPhone</b> cada vez que escribes (por eso ves “Guardado ✓”). No necesitas hacer nada para eso.<br><br>
+      <b>¿Entonces para qué es el respaldo?</b><br>
+      Es una <b>copia extra fuera de la app</b>, por si borras la app, cambias o pierdes el teléfono. El iPhone no deja que una app web guarde archivos sola, por eso hay que tocar el botón (5 segundos).
+    </div>
+    <p><b>Cómo hacerlo (recomendado al final de cada turno):</b></p>
+    <ol>
+      <li>Toca <b>“Crear respaldo”</b>.</li>
+      <li>En el menú que aparece, elige <b>“Guardar en Archivos”</b>.</li>
+      <li>Elige <b>iCloud Drive</b> (o “En mi iPhone”) y toca <b>Guardar</b>.</li>
+    </ol>
+    <p>Para recuperar: Menú ☰ → “Restaurar desde un respaldo” y elige el archivo.</p>
+    <button class="opt primary" onclick="exportBackup(true)">Crear respaldo${nImg?" (con "+nImg+" imágenes)":""}</button>
+    ${nImg?`<button class="opt" onclick="exportBackup(false)">Respaldo solo de texto<small>Más liviano, sin imágenes</small></button>`:""}
+    <button class="opt" onclick="closeSheet()">Cerrar</button>
+    <p>Último respaldo: ${esc(last)}</p>`);
+}
+async function exportBackup(withImgs){
+  toast("Preparando respaldo…");
+  const out = JSON.parse(JSON.stringify(S));
+  if(withImgs){ const refs=allRefs(); out._images = (await IDB.all().catch(()=>[])).filter(o=>refs.has(o.id)); }
   const name = `pase-visita-${new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")}.json`;
-  const blob = new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
+  const blob = new Blob([JSON.stringify(out)],{type:"application/json"});
   const file = new File([blob], name, {type:"application/json"});
   const done = ()=>{ S.lastBackup=Date.now(); persist(); closeSheet(); render(); toast("Respaldo creado"); };
   try{
     if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); done(); return; }
-  }catch(e){ if(e.name==="AbortError") return; }
+  }catch(e){ if(e.name==="AbortError"){ toast("Respaldo cancelado"); return; } }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
   done();
 }
@@ -516,12 +792,15 @@ function importBackup(){
   const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
   inp.onchange=()=>{
     const f=inp.files[0]; if(!f) return;
-    const r=new FileReader(); r.onload=()=>{
+    const r=new FileReader(); r.onload=async ()=>{
       try{
         const d=JSON.parse(r.result); if(!d.beds||!d.patients) throw 0;
         const n=Object.keys(d.patients).length;
-        if(!confirm(`Este respaldo tiene ${n} paciente(s). Reemplazará los datos actuales. ¿Continuar?`)) return;
-        snapNow(); S=d; if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[]; persist(); closeSheet(); go({name:"home"}); toast("Respaldo restaurado");
+        if(!confirm(`Este respaldo tiene ${n} paciente(s)${d._images?" y "+d._images.length+" imagen(es)":""}. Reemplazará los datos actuales. ¿Continuar?`)) return;
+        snapNow();
+        const imgs=d._images||[]; delete d._images;
+        for(const o of imgs){ await IDB.put(o); imgCache[o.id]=o.data; }
+        S=d; migrate(); persist(); await gcImages(); closeSheet(); go({name:"home"}); toast("Respaldo restaurado");
       }catch(e){ alert("El archivo no es un respaldo válido."); }
     }; r.readAsText(f);
   };
@@ -530,19 +809,35 @@ function importBackup(){
 function snapNow(){ try{ let s=JSON.parse(localStorage.getItem(SNAP_KEY))||[]; s.unshift({t:Date.now(),d:JSON.stringify(S)}); localStorage.setItem(SNAP_KEY,JSON.stringify(s.slice(0,12))); }catch(e){} }
 function showSnaps(){
   let s=[]; try{ s=JSON.parse(localStorage.getItem(SNAP_KEY))||[] }catch(e){}
-  sheet(`<h2>Versiones automáticas</h2><p>Se guarda una copia cada ~20 minutos de uso (últimas 12).</p>
+  sheet(`<h2>Versiones automáticas</h2><p>Se guarda una copia del texto cada ~20 minutos de uso (últimas 12). Las imágenes no se incluyen.</p>
     ${s.length? s.map((x,i)=>{ let n=0; try{n=Object.keys(JSON.parse(x.d).patients).length}catch(e){}; return `<button class="opt" onclick="restoreSnap(${i})">${new Date(x.t).toLocaleString("es")}<small>${n} paciente(s)</small></button>`; }).join("") : "<p>Aún no hay versiones.</p>"}
     <button class="opt" onclick="closeSheet()">Cerrar</button>`);
 }
 function restoreSnap(i){
   const s=JSON.parse(localStorage.getItem(SNAP_KEY))||[];
-  if(!confirm("¿Volver a esta versión? Los cambios posteriores se perderán (se guarda una copia de la versión actual).")) return;
-  const cur=JSON.stringify(S); S=JSON.parse(s[i].d); s.unshift({t:Date.now(),d:cur}); localStorage.setItem(SNAP_KEY,JSON.stringify(s.slice(0,12)));
+  if(!confirm("¿Volver a esta versión? Se guarda una copia de la versión actual por si acaso.")) return;
+  const now=JSON.stringify(S); S=JSON.parse(s[i].d); migrate(); s.unshift({t:Date.now(),d:now}); localStorage.setItem(SNAP_KEY,JSON.stringify(s.slice(0,12)));
   persist(); closeSheet(); go({name:"home"}); toast("Versión restaurada");
 }
+
+/* --- Altas --- */
 function showAltas(){
-  sheet(`<h2>Altas recientes</h2>${S.altas.length? S.altas.map((a,i)=>`<button class="opt" onclick="reAdmit(${i})">${esc(a.p.nombre||"(sin nombre)")} · Cama ${esc(a.bed)}<small>Alta ${new Date(a.fecha).toLocaleDateString("es")} — tocar para reingresar</small></button>`).join("") : "<p>No hay altas.</p>"}<button class="opt" onclick="closeSheet()">Cerrar</button>`);
+  sheet(`<h2>Altas recientes</h2>
+    ${S.altas.length? S.altas.map((a,i)=>`<button class="opt" onclick="altaOptions(${i})">${esc(a.p.nombre||"(sin nombre)")} · Cama ${esc(a.bed)}<small>Alta ${new Date(a.fecha).toLocaleDateString("es")}${(a.p.imgs||[]).length?" · 📷 "+a.p.imgs.length:""}</small></button>`).join("") : "<p>No hay altas.</p>"}
+    ${S.altas.length?`<button class="opt danger" onclick="askDeleteAllAltas()">🗑 Eliminar todas las altas<small>Libera espacio en el teléfono</small></button>`:""}
+    <button class="opt" onclick="closeSheet()">Cerrar</button>`);
 }
+function altaOptions(i){
+  const a=S.altas[i];
+  sheet(`<h2>${esc(a.p.nombre||"(sin nombre)")}</h2><p>Alta el ${new Date(a.fecha).toLocaleDateString("es")} desde la cama ${esc(a.bed)}.</p>
+    <button class="opt" onclick="reAdmit(${i})">↩️ Reingresar a una cama</button>
+    <button class="opt danger" onclick="askDeleteAlta(${i})">🗑 Eliminar definitivamente</button>
+    <button class="opt" onclick="showAltas()">‹ Volver</button>`);
+}
+function askDeleteAlta(i){ const a=S.altas[i]; pendingDelete={type:"alta", i};
+  deleteSheet("Eliminar alta", `Se borrará la ficha de <b>${esc(a.p.nombre||"(sin nombre)")}</b> y sus ${(a.p.imgs||[]).length} imagen(es).`, "ELIMINAR"); }
+function askDeleteAllAltas(){ pendingDelete={type:"altas"};
+  deleteSheet("Eliminar todas las altas", `Se borrarán las <b>${S.altas.length}</b> fichas archivadas y sus imágenes. Las pacientes que están en camas no se tocan.`, "ELIMINAR"); }
 function reAdmit(i){
   const a=S.altas[i]; const free=S.beds.filter(x=>!S.patients[x]);
   if(!free.length){ alert("No hay camas libres."); return; }
@@ -556,7 +851,7 @@ function editBeds(){
     <div class="field"><label>Nombre del servicio</label><input id="svc" value="${esc(S.servicio)}"></div>
     <div class="field"><label>Camas (separadas por coma)</label><textarea id="bedsTxt" style="min-height:90px">${esc(S.beds.join(", "))}</textarea></div>
     <div class="field"><label>Camas de aislamiento</label><input id="isoTxt" value="${esc(S.iso.join(", "))}"></div>
-    <button class="opt" style="background:var(--accent);color:#fff;justify-content:center" onclick="saveBeds()">Guardar</button>
+    <button class="opt primary" onclick="saveBeds()">Guardar</button>
     <button class="opt" onclick="closeSheet()">Cancelar</button>`);
 }
 function saveBeds(){
@@ -570,10 +865,7 @@ function saveBeds(){
 /* --- PIN --- */
 async function sha(t){ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pv:"+t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 async function setPin(){
-  if(S.pinHash){
-    const old=prompt("PIN actual:"); if(old==null) return;
-    if(await sha(old)!==S.pinHash){ alert("PIN incorrecto"); return; }
-  }
+  if(S.pinHash){ const old=prompt("PIN actual:"); if(old==null) return; if(await sha(old)!==S.pinHash){ alert("PIN incorrecto"); return; } }
   const n=prompt("Nuevo PIN de 4–8 números (deja vacío para quitar el PIN):"); if(n==null) return;
   if(n===""){ S.pinHash=null; persist(); closeSheet(); toast("PIN desactivado"); return; }
   if(!/^\d{4,8}$/.test(n)){ alert("Usa de 4 a 8 números."); return; }
@@ -589,15 +881,13 @@ $("#pinInput").addEventListener("input", async e=>{
 });
 document.addEventListener("visibilitychange", ()=>{
   if(document.hidden) hiddenAt=Date.now();
-  else if(S.pinHash && Date.now()-hiddenAt > 3*60*1000) lock(); // se bloquea tras 3 min fuera de la app
+  else if(S.pinHash && Date.now()-hiddenAt > 3*60*1000) lock();
 });
 
 /* ============ Inicio ============ */
-render(); lock();
-setInterval(()=>{ if(view.name==="home" && !query) renderHome(); }, 60*60*1000); // actualiza los días cada hora
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
-}
+render(); lock(); gcImages();
+setInterval(()=>{ if(view.name==="home" && !query && !$("#modal").innerHTML) renderHome(); }, 60*60*1000);
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>
