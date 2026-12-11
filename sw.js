@@ -1,5 +1,5 @@
 // Guarda la app en el teléfono para que abra SIN internet.
-const CACHE = "pase-visita-v5";
+const CACHE = "pase-visita-v6";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

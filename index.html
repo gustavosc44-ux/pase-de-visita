@@ -223,7 +223,7 @@ table.labs tr.grp td{font-size:11px;text-transform:uppercase;letter-spacing:.04e
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "5 · 10 dic";
+const APP_VERSION = "6 · 10 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
@@ -244,7 +244,7 @@ function freshState(){
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); } catch(e){ S = freshState(); }
 function migrate(){
-  if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[];
+  if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[]; if(!S.tomb) S.tomb={};
   Object.values(S.patients).forEach(p=>{ if(!p.id) p.id=uid(); if(!p.imgs) p.imgs=[]; if(!p.labsExtra) p.labsExtra=[]; });
   S.altas.forEach(a=>{ if(!a.p.id) a.p.id=uid(); if(!a.p.imgs) a.p.imgs=[]; });
   if(!S.beds28){ // una sola vez: agrega camas 21–28 a quien ya usaba la app (sin tocar pacientes)
@@ -270,6 +270,7 @@ function persist(){
       lastSnap=Date.now();
     }
     setSaveLabel("Guardado ✓", true);
+    if(typeof syncSoon==="function") syncSoon();
   }catch(e){
     setSaveLabel("⚠ No se pudo guardar", false);
     toast("No se pudo guardar. Exporta un respaldo ahora.");
@@ -355,14 +356,14 @@ window.addEventListener("popstate", ()=>{
   if(view.name!=="home"){ view={name:"home"}; render(); }
 });
 function pushPatient(bed, tab){ history.pushState({},""); go({name:"patient", bed, tab}); }
-function render(){ if(view.name==="home") renderHome(); else renderPatient(); }
+function render(){ if(view.name==="home") renderHome(); else renderPatient(); paintSync(); }
 
 /* ============ Pantalla principal: camas ============ */
 function renderHome(){
   $("#bottomnav").classList.add("hidden");
   $("#bar").innerHTML = `
     <h1>Pase de visita<small>${esc(S.servicio)}</small></h1>
-    <span class="save ok" id="saveLbl"></span>
+    <span class="save ok" id="saveLbl"></span><button class="ibtn" id="syncBtn" onclick="openSync()" aria-label="Sincronización" style="min-width:36px;padding:0 8px">☁︎</button>
     <button class="ibtn" onclick="openMenu()" aria-label="Menú">☰</button>`;
   const occ = S.beds.filter(b=>S.patients[b]).length;
   const q = query.trim().toLowerCase();
@@ -417,7 +418,7 @@ function renderPatient(){
   $("#bar").innerHTML = `
     <button class="ibtn" onclick="history.back()" aria-label="Volver">‹</button>
     <h1>Cama ${esc(b)}${isIso(b)?" · Aislamiento":""}<small>${esc(p.nombre||"Paciente nuevo")}</small></h1>
-    <span class="save ok" id="saveLbl"></span>
+    <span class="save ok" id="saveLbl"></span><button class="ibtn" id="syncBtn" onclick="openSync()" aria-label="Sincronización" style="min-width:36px;padding:0 8px">☁︎</button>
     <button class="ibtn" onclick="openPatientMenu()" aria-label="Opciones">⋯</button>`;
   const occ = occupiedBeds(), i = occ.indexOf(b);
   const prev = occ[i-1], next = occ[i+1];
@@ -430,7 +431,7 @@ function renderPatient(){
       <button class="${view.tab==="editar"?"on":""}" onclick="setTab('editar')">✏️ Editar</button></div>`;
   $("#app").innerHTML = tabs + (view.tab==="resumen" ? summaryHTML(b,p) : editHTML(p));
   if(view.tab==="editar") document.querySelectorAll("textarea").forEach(autosize);
-  fillImgs($("#app"));
+  fillImgs($("#app")); paintSync();
 }
 function setTab(t){ view.tab=t; renderPatient(); window.scrollTo(0,0); }
 function switchBed(b){ if(!b) return; view.bed=b; renderPatient(); window.scrollTo(0,0); }
@@ -597,7 +598,7 @@ function setCap(id,v){ const im=cur().imgs.find(x=>x.id===id); if(im){ im.cap=v;
 function closeViewer(){ if($("#viewerHost").innerHTML) history.back(); }
 async function delImage(id){
   if(!confirm("¿Borrar esta imagen? No se puede deshacer.")) return;
-  const p=cur(); p.imgs=p.imgs.filter(x=>x.id!==id); persist();
+  const p=cur(); p.imgs=p.imgs.filter(x=>x.id!==id); p.updated=Date.now(); tomb(["img:"+id]); persist();
   await IDB.del(id).catch(()=>{}); delete imgCache[id]; closeViewer(); toast("Imagen borrada");
 }
 
@@ -620,11 +621,11 @@ function moveBed(){
   const free = S.beds.filter(x=>!S.patients[x]);
   sheet(`<h2>Trasladar a…</h2>${free.length? free.map(x=>`<button class="opt" onclick="doMove('${esc(x)}')">Cama ${esc(x)}${isIso(x)?" · Aislamiento":""}</button>`).join("") : "<p>No hay camas libres.</p>"}<button class="opt" onclick="closeSheet()">Cancelar</button>`);
 }
-function doMove(to){ S.patients[to]=S.patients[view.bed]; delete S.patients[view.bed]; persist(); closeSheet(); view.bed=to; renderPatient(); toast("Trasladada a cama "+to); }
+function doMove(to){ S.patients[to]=S.patients[view.bed]; S.patients[to].updated=Date.now(); delete S.patients[view.bed]; persist(); closeSheet(); view.bed=to; renderPatient(); toast("Trasladada a cama "+to); }
 function discharge(){
   const p=cur();
   if(!confirm(`¿Dar de alta a ${p.nombre||"esta paciente"} y liberar la cama ${view.bed}?\n\nLa ficha se guarda en “Altas recientes”.`)) return;
-  S.altas.unshift({bed:view.bed, fecha:Date.now(), p}); delete S.patients[view.bed];
+  p.updated=Date.now(); S.altas.unshift({bed:view.bed, fecha:Date.now(), p}); delete S.patients[view.bed];
   persist(); closeSheet(); history.back(); toast("Cama liberada");
 }
 
@@ -656,6 +657,8 @@ async function runDelete(){
   if(pd.type==="patient"){ const p=S.patients[pd.bed]; if(!p) return; ids=[p.id]; delete S.patients[pd.bed]; }
   if(pd.type==="alta"){ const a=S.altas[pd.i]; if(!a) return; ids=[a.p.id]; S.altas.splice(pd.i,1); }
   if(pd.type==="altas"){ ids=S.altas.map(a=>a.p.id); S.altas=[]; }
+  tomb(ids);
+  try{ const refs=allRefs(); tomb((await IDB.keys()).filter(k=>!refs.has(k)).map(k=>"img:"+k)); }catch(e){}
   persist(); await purgeFromSnapshots(ids); await gcImages();
   closeSheet();
   if(pd.type==="patient"){ history.back(); }
@@ -880,7 +883,7 @@ async function applyImport(replaceAll){
       const ex=S.patients[x.bed];
       if(ex && ex.id!==x.p.id) S.altas.unshift({bed:x.bed, fecha:Date.now(), p:ex});
       S.altas=S.altas.filter(a=>a.p.id!==x.p.id);
-      S.patients[x.bed]=x.p;
+      x.p.updated=Math.max(x.p.updated||0, Date.now()); S.patients[x.bed]=x.p;
     }
     const known=new Set([...Object.values(S.patients).map(p=>p.id), ...S.altas.map(a=>a.p.id)]);
     d.altas.forEach(a=>{ if(!known.has(a.p.id)) S.altas.push(a); });
@@ -924,7 +927,7 @@ function reAdmit(i){
   if(!free.length){ alert("No hay camas libres."); return; }
   sheet(`<h2>Reingresar a ${esc(a.p.nombre||"")} en…</h2>${free.map(x=>`<button class="opt" onclick="doReAdmit(${i},'${esc(x)}')">Cama ${esc(x)}</button>`).join("")}<button class="opt" onclick="closeSheet()">Cancelar</button>`);
 }
-function doReAdmit(i,bed){ const a=S.altas.splice(i,1)[0]; S.patients[bed]=a.p; persist(); closeSheet(); render(); toast("Reingresada en cama "+bed); }
+function doReAdmit(i,bed){ const a=S.altas.splice(i,1)[0]; a.p.updated=Date.now(); S.patients[bed]=a.p; persist(); closeSheet(); render(); toast("Reingresada en cama "+bed); }
 
 /* --- Camas y servicio --- */
 function editBeds(){
@@ -940,7 +943,7 @@ function saveBeds(){
   const lost=Object.keys(S.patients).filter(b=>!beds.includes(b));
   if(lost.length){ alert("Primero da de alta o traslada a las pacientes de las camas: "+lost.join(", ")); return; }
   S.beds=[...new Set(beds)]; S.iso=$("#isoTxt").value.split(",").map(s=>s.trim().toUpperCase()).filter(Boolean);
-  S.servicio=$("#svc").value.trim()||"Mi servicio"; persist(); closeSheet(); render();
+  S.servicio=$("#svc").value.trim()||"Mi servicio"; S.cfgUpdated=Date.now(); persist(); closeSheet(); render();
 }
 
 /* --- PIN --- */
@@ -965,8 +968,196 @@ document.addEventListener("visibilitychange", ()=>{
   else if(S.pinHash && Date.now()-hiddenAt > 3*60*1000) lock();
 });
 
+/* ============ Sincronización automática cifrada ============
+   Cada paciente/imagen se cifra EN ESTE DISPOSITIVO (AES-256) con una clave derivada de
+   la contraseña de sincronización. El servidor solo guarda texto ilegible. */
+const SB_URL = "https://bsadwwrtioglnzzxrgxh.supabase.co";
+const SB_KEY = "sb_publishable_v4ENbu5V61Mma8KJxypjeQ_SNOrVkgt";
+const SYNC_KEY = "pasevisita.sync";
+let SY = null; try{ SY = JSON.parse(localStorage.getItem(SYNC_KEY)); }catch(e){}
+let syncState = SY ? "idle" : "none", syncing=false, syncAgain=false, syncT=null, cryptoKey=null;
+function tomb(ids){ S.tomb=S.tomb||{}; const t=Date.now(); ids.forEach(id=>{ S.tomb[id]=t; }); }
+function saveSY(){ try{ if(SY) localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); else localStorage.removeItem(SYNC_KEY); }catch(e){} }
+const enc = new TextEncoder(), dec = new TextDecoder();
+const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+function buf2b64(buf){ const b=new Uint8Array(buf); let s=""; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); }
+function b642buf(s){ const bin=atob(s); const b=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
+async function deriveSync(pass){
+  const base=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveBits","deriveKey"]);
+  const vb=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("pase-visita/vault/v1"),iterations:150000,hash:"SHA-256"},base,256);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode("pase-visita/key/v1"),iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+  return { vault:hex(vb), jwk:await crypto.subtle.exportKey("jwk",key) };
+}
+async function getKey(){ return cryptoKey || (cryptoKey = await crypto.subtle.importKey("jwk",SY.jwk,{name:"AES-GCM"},false,["encrypt","decrypt"])); }
+async function seal(obj){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await getKey(),enc.encode(JSON.stringify(obj))); return {iv:buf2b64(iv), data:buf2b64(ct)}; }
+async function unseal(iv,data){ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b642buf(iv)},await getKey(),b642buf(data)); return JSON.parse(dec.decode(pt)); }
+async function rpc(fn, body){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:"POST", cache:"no-store",
+    headers:{apikey:SB_KEY, Authorization:"Bearer "+SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error("Servidor "+r.status);
+  return r.json();
+}
+function localItems(){
+  const m={};
+  Object.entries(S.tomb||{}).forEach(([id,u])=>{ m[id]={u, del:true}; });
+  const put=(id,u,payload)=>{ if(!m[id] || u>m[id].u) m[id]={u,payload}; };
+  Object.entries(S.patients).forEach(([bed,p])=>put(p.id, p.updated||1, {k:"p",bed,status:"cama",p}));
+  S.altas.forEach(a=>put(a.p.id, Math.max(a.p.updated||1,a.fecha||0), {k:"p",bed:a.bed,status:"alta",fecha:a.fecha,p:a.p}));
+  put("cfg", S.cfgUpdated||1, {k:"cfg",beds:S.beds,iso:S.iso,servicio:S.servicio});
+  const imgMeta=[...Object.values(S.patients), ...S.altas.map(a=>a.p)].flatMap(p=>p.imgs||[]);
+  imgMeta.forEach(im=>put("img:"+im.id, im.t||1, {k:"img", id:im.id}));
+  return m;
+}
+function pendingCount(){ if(!SY) return 0; const m=localItems(); return Object.keys(m).filter(id=>!(SY.pushed[id]>=m[id].u)).length; }
+function removeLocal(id){
+  Object.keys(S.patients).forEach(b=>{ if(S.patients[b].id===id) delete S.patients[b]; });
+  S.altas=S.altas.filter(a=>a.p.id!==id);
+}
+async function pull(){
+  // repasa 2 min hacia atrás por seguridad (Safari no lee microsegundos, se recortan)
+  let since = SY.since ? new Date(new Date(SY.since.replace(/(\.\d{3})\d+/,"$1")).getTime()-120000).toISOString() : "1970-01-01T00:00:00Z";
+  let changed=false, guard=0;
+  while(guard++<200){
+    const rows = await rpc("pv_pull", {p_vault:SY.vault, p_since:since, p_limit:20});
+    if(!rows.length) break;
+    let local = localItems();
+    for(const row of rows){
+      since = row.server_ts;
+      if(!SY.since || row.server_ts > SY.since) SY.since = row.server_ts;
+      const id=row.id, lu=local[id]?.u||0;
+      if(row.updated<=lu && !(id.startsWith("img:") && !local[id]?.del)) { if(row.updated===lu) SY.pushed[id]=Math.max(SY.pushed[id]||0,lu); continue; }
+      if(row.deleted){
+        if(id.startsWith("img:")){ const k=id.slice(4); await IDB.del(k).catch(()=>{}); delete imgCache[k]; }
+        else removeLocal(id);
+        S.tomb[id]=row.updated; SY.pushed[id]=row.updated; changed=true; local=localItems(); continue;
+      }
+      if(id.startsWith("img:")){
+        const k=id.slice(4);
+        if(!(await IDB.get(k).catch(()=>null))){ const o=await unseal(row.iv,row.data); await IDB.put({id:k, data:o.data, t:o.t||row.updated}); imgCache[k]=o.data; changed=true; }
+        SY.pushed[id]=Math.max(SY.pushed[id]||0,row.updated); continue;
+      }
+      const o=await unseal(row.iv,row.data);
+      if(o.k==="cfg"){
+        const keep=Object.keys(S.patients).filter(b=>!o.beds.includes(b));
+        S.beds=[...o.beds, ...keep]; S.iso=o.iso||S.iso; S.servicio=o.servicio||S.servicio; S.cfgUpdated=row.updated;
+      } else if(o.k==="p"){
+        removeLocal(id); delete S.tomb[id];
+        const p=o.p; p.updated=row.updated;
+        if(o.status==="cama"){
+          const occ=S.patients[o.bed];
+          if(occ && occ.id!==p.id){
+            if((occ.updated||0) > row.updated){ p.updated=Date.now(); S.altas.unshift({bed:o.bed, fecha:Date.now(), p}); }
+            else { occ.updated=Date.now(); S.altas.unshift({bed:o.bed, fecha:Date.now(), p:occ}); S.patients[o.bed]=p; }
+          } else S.patients[o.bed]=p;
+          if(!S.beds.includes(o.bed)) S.beds.push(o.bed);
+        } else { S.altas.push({bed:o.bed, fecha:o.fecha||row.updated, p}); S.altas.sort((a,b)=>b.fecha-a.fecha); }
+      }
+      SY.pushed[id]=row.updated; changed=true; local=localItems();
+    }
+    if(rows.length<20) break;
+  }
+  if(changed){ migrate(); localStorage.setItem(KEY, JSON.stringify(S)); refreshAfterSync(); }
+  return changed;
+}
+async function push(){
+  const m=localItems();
+  const todo=Object.keys(m).filter(id=>!(SY.pushed[id]>=m[id].u));
+  const small=todo.filter(id=>!id.startsWith("img:")), imgs=todo.filter(id=>id.startsWith("img:"));
+  const send=async ids=>{
+    const rows=[];
+    for(const id of ids){
+      const it=m[id];
+      if(it.del){ rows.push({id, updated:it.u, deleted:true, iv:null, data:null}); continue; }
+      let payload=it.payload;
+      if(payload.k==="img"){ const o=await IDB.get(payload.id).catch(()=>null); if(!o){ continue; } payload={k:"img", id:o.id, data:o.data, t:o.t}; }
+      const s=await seal(payload); rows.push({id, updated:it.u, deleted:false, iv:s.iv, data:s.data});
+    }
+    if(rows.length) await rpc("pv_push", {p_vault:SY.vault, p_items:rows});
+    rows.forEach(r=>{ SY.pushed[r.id]=r.updated; }); saveSY();
+  };
+  for(let i=0;i<small.length;i+=20) await send(small.slice(i,i+20));
+  for(let i=0;i<imgs.length;i+=2) await send(imgs.slice(i,i+2));
+}
+function refreshAfterSync(){
+  const a=document.activeElement;
+  const typing = a && /INPUT|TEXTAREA/.test(a.tagName) && $("#app").contains(a);
+  if($("#modal").innerHTML || $("#viewerHost").innerHTML || !$("#report").classList.contains("hidden")) return;
+  if(view.name==="patient" && view.tab==="editar" && typing) return;
+  render();
+}
+function syncSoon(){ if(!SY) return; clearTimeout(syncT); syncT=setTimeout(syncNow, 2500); }
+async function syncNow(){
+  if(!SY) return;
+  if(syncing){ syncAgain=true; return; }
+  if(!navigator.onLine){ setSync("offline"); return; }
+  syncing=true; setSync("busy");
+  try{ await pull(); await push(); SY.lastOk=Date.now(); SY.err=""; setSync("ok"); }
+  catch(e){ SY.err=String(e&&e.message||e); setSync(navigator.onLine?"error":"offline"); }
+  saveSY(); syncing=false;
+  if(syncAgain){ syncAgain=false; syncSoon(); }
+}
+function setSync(s){ syncState=s; paintSync(); }
+function paintSync(){
+  const b=document.getElementById("syncBtn"); if(!b) return;
+  const look={none:["☁︎","var(--muted)"], idle:["☁︎","var(--muted)"], busy:["☁︎ ↻","var(--muted)"], ok:["☁︎ ✓","var(--ok)"], offline:["☁︎ ✕","var(--warn)"], error:["☁︎ !","var(--danger)"]}[syncState]||["☁︎","var(--muted)"];
+  b.textContent=look[0]; b.style.color=look[1];
+}
+function openSync(){
+  if(!SY){
+    sheet(`<h2>☁︎ Sincronización automática</h2>
+      <div class="info">Con esto, lo que escribas en el <b>iPhone</b> aparece solo en el <b>computador</b> y al revés.<br><br>
+      🔐 Todo se <b>cifra en tu dispositivo</b> con una clave que solo tú conoces; en internet solo se guarda texto ilegible.<br>
+      📶 Sin señal sigues trabajando normal; se sincroniza sola cuando vuelve el internet.</div>
+      <div class="field"><label>Clave de sincronización (mínimo 8 caracteres)</label><input id="sp1" type="password" autocomplete="new-password" placeholder="Ej.: una frase que recuerdes"></div>
+      <div class="field"><label>Repite la clave</label><input id="sp2" type="password" autocomplete="new-password"></div>
+      <p>⚠ Usa <b>la misma clave en el iPhone y en el computador</b>. Anótala en un lugar seguro: si la olvidas, tus datos del teléfono siguen ahí, pero no se podrá recuperar la copia de internet.</p>
+      <button class="opt primary" id="spGo" onclick="enableSync()">Activar sincronización</button>
+      <button class="opt" onclick="closeSheet()">Cancelar</button>`);
+    return;
+  }
+  const last = SY.lastOk ? new Date(SY.lastOk).toLocaleString("es") : "todavía no";
+  const st = {ok:"✅ Sincronizado", busy:"🔄 Sincronizando…", offline:"📶 Sin internet: se sincronizará cuando vuelva la señal", error:"⚠ Error: "+(SY.err||""), idle:"…"}[syncState]||"";
+  const pend = pendingCount();
+  sheet(`<h2>☁︎ Sincronización automática</h2>
+    <div class="info"><b>${esc(st)}</b><br>Última sincronización: ${esc(last)}<br>${pend?`Cambios por enviar: <b>${pend}</b>`:"No hay cambios pendientes."}</div>
+    <p>Se sincroniza sola al escribir, al abrir la app y cada minuto. Lo que escribas en el otro dispositivo aparece aquí en segundos.</p>
+    <button class="opt primary" onclick="closeSheet();syncNow()">Sincronizar ahora</button>
+    <button class="opt" onclick="disableSync()">Desactivar en este dispositivo<small>Tus datos se quedan en este dispositivo</small></button>
+    <button class="opt" onclick="closeSheet()">Cerrar</button>`);
+}
+async function enableSync(){
+  const a=$("#sp1").value, b=$("#sp2").value;
+  if(a.length<8){ alert("La clave debe tener al menos 8 caracteres."); return; }
+  if(a!==b){ alert("Las claves no coinciden."); return; }
+  if(!navigator.onLine){ alert("Necesitas internet para activar la sincronización la primera vez."); return; }
+  const btn=$("#spGo"); btn.disabled=true; btn.textContent="Preparando…";
+  try{
+    const d=await deriveSync(a);
+    SY={vault:d.vault, jwk:d.jwk, since:"", pushed:{}, lastOk:0, err:""}; cryptoKey=null; saveSY();
+    const before=Object.keys(S.patients).length + S.altas.length;
+    btn.textContent="Buscando tus datos…";
+    await pull();
+    const found = Object.keys(S.patients).length + S.altas.length - before;
+    await push(); SY.lastOk=Date.now(); saveSY(); setSync("ok");
+    closeSheet(); render();
+    alert(found>0 ? `¡Listo! Sincronización activada.\n\nSe trajeron ${found} paciente(s) de tu otro dispositivo.`
+                  : `¡Listo! Sincronización activada.\n\nEn el otro dispositivo (iPhone o computador) entra a ☁︎ y activa la sincronización con la MISMA clave.`);
+  }catch(e){
+    SY=null; saveSY(); cryptoKey=null; setSync("none");
+    alert("No se pudo activar: "+(e.message||e)+"\nRevisa tu conexión e intenta de nuevo."); btn.disabled=false; btn.textContent="Activar sincronización";
+  }
+}
+function disableSync(){
+  if(!confirm("¿Desactivar la sincronización en este dispositivo? Tus datos se quedan aquí, pero ya no se enviarán ni recibirán cambios.")) return;
+  SY=null; cryptoKey=null; saveSY(); setSync("none"); closeSheet(); toast("Sincronización desactivada");
+}
+window.addEventListener("online", ()=>syncNow());
+window.addEventListener("offline", ()=>setSync("offline"));
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) syncNow(); });
+setInterval(()=>{ if(!document.hidden) syncNow(); }, 60000);
+
 /* ============ Inicio ============ */
-render(); lock(); gcImages();
+render(); lock(); gcImages(); setTimeout(syncNow, 800);
 setInterval(()=>{ if(view.name==="home" && !query && !$("#modal").innerHTML) renderHome(); }, 60*60*1000);
 /* --- Actualizaciones: revisa al abrir y al volver a la app --- */
 let swReg=null, reloading=false;
