@@ -270,11 +270,12 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <input type="file" id="imgPicker" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
 <input type="file" id="scanPicker" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
 <input type="file" id="casePicker" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
+<input type="file" id="aiCasePicker" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
 
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "9 · 10 dic";
+const APP_VERSION = "10 · 12 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
@@ -722,7 +723,7 @@ function editHTML(p){
      <div class="row" style="margin-top:10px">${F("peso","Peso (kg)",{im:"decimal"})}${F("talla","Talla (cm)",{im:"decimal"})}</div>`) +
   card("s-ef","🩺 Examen físico", F("examen","Examen físico",{type:"area"})) +
   card("s-lab","🧪 Laboratorios",
-    `<label for="scanPicker" class="scanbtn" onclick="resetPicker('scanPicker')">📷 Escanear laboratorios con una foto</label>
+    `<label for="scanPicker" class="scanbtn" onclick="resetPicker('scanPicker')">📷 Escanear laboratorios con una foto${SY?" ✨ (con IA)":""}</label>
      <div class="row">${F("labsIngFecha","Fecha en que se tomaron (ingreso)",{type:"date"})}${F("labsActFecha","Fecha en que se tomaron (actuales)",{type:"date"})}</div>
      <div class="hist-tools"><button class="addbtn" onclick="newToma()">📥 Nueva toma</button></div>
      <div class="hint" style="margin:-4px 0 10px">¿Llegaron laboratorios nuevos? “Nueva toma” pasa los actuales al historial con su fecha y deja libre la columna Actual. Así puedes llevar todas las hematologías que necesites.</div>
@@ -1160,6 +1161,25 @@ function compressMax(file,max){
 let scanState=null;
 $("#scanPicker").addEventListener("change", async e=>{
   const f=e.target.files[0]; if(!f || !cur()) return;
+  if(SY && navigator.onLine && await scanWithAI(f)) return;
+  localScan(f);
+});
+async function scanWithAI(f){
+  aiWait("Leyendo laboratorios");
+  try{
+    const data=await compressMax(f,2000);
+    const d=await aiRead("labs", [data.split(",")[1]], "");
+    const found={}; LABS.forEach(([k])=>{ const v=d.labs?.[k]; if(hasText(v)) found[k]={v:String(v).trim(), line:""}; });
+    scanState={found, extra:(d.labsExtra||[]).filter(x=>hasText(x.n)&&hasText(x.v)), text:hasText(d.dudas)?"⚠ Verifica: "+d.dudas:"", photo:data,
+      date:ISO_RE.test(String(d.labsFecha||""))?d.labsFecha:isoToday(), ai:true};
+    showScanConfirm(); return true;
+  }catch(e){
+    if(e.message==="needpass"){ askOwnerPass(()=>scanWithAI(f).then(ok=>{ if(!ok) localScan(f); })); return true; }
+    closeSheet();
+    return !confirm(aiErrMsg(e)+(e.detalle?"\n\n("+e.detalle+")":"")+"\n\n¿Intentar con el lector sin IA (solo texto impreso)?");
+  }
+}
+async function localScan(f){
   if(!navigator.onLine){ alert("Para leer la foto se necesita internet (la lectura se hace en tu teléfono, pero el lector se descarga la primera vez). Inténtalo cuando tengas señal; mientras, puedes adjuntar la foto en Imágenes."); return; }
   sheet(`<h2>📷 Leyendo laboratorios…</h2><div class="info" id="ocrMsg">Preparando el lector…</div><p>La foto se lee en tu teléfono; no se envía a ningún servidor.</p>`);
   try{
@@ -1171,20 +1191,23 @@ $("#scanPicker").addEventListener("change", async e=>{
     scanState={found:parseLabs(r.data.text||""), text:r.data.text||"", photo:data};
     showScanConfirm();
   }catch(err){ closeSheet(); alert("No se pudo leer la foto: "+(err.message||err)+"\nPuedes escribir los valores a mano."); }
-});
+}
 function showScanConfirm(){
-  const p=cur(), st=scanState; const keys=LABS.filter(([k])=>st.found[k]);
+  const p=cur(), st=scanState; const keys=LABS.filter(([k])=>st.found[k]); const xs=st.extra||[];
   const hasIng=labsFilled(p).some(([k])=>hasText(p.labs[k].i));
   sheet(`<h2>🧪 Revisa los valores leídos</h2>
-    ${keys.length?`<div class="info">Encontré <b>${keys.length}</b> resultado(s). <b>Revisa y corrige</b> antes de guardar; desmarca los que no quieras.</div>
-    <table class="labs scan-tbl">${keys.map(([k,l])=>`<tr><td><label class="chk"><input type="checkbox" data-scan="${k}" checked> ${l}</label></td><td><input inputmode="decimal" id="sv_${k}" value="${esc(st.found[k].v)}"></td></tr><tr class="scan-src"><td colspan="2">${esc(st.found[k].line)}</td></tr>`).join("")}</table>`
+    ${st.ai?`<div class="info">✨ Leído con IA. Puede equivocarse: compara con la foto.</div>`:""}
+    ${st.ai&&st.text?`<div class="warnbox" style="display:block">${esc(st.text)}</div>`:""}
+    ${keys.length||xs.length?`<div class="info">Encontré <b>${keys.length+xs.length}</b> resultado(s). <b>Revisa y corrige</b> antes de guardar; desmarca los que no quieras.</div>
+    <table class="labs scan-tbl">${keys.map(([k,l])=>`<tr><td><label class="chk"><input type="checkbox" data-scan="${k}" checked> ${l}</label></td><td><input inputmode="decimal" id="sv_${k}" value="${esc(st.found[k].v)}"></td></tr>${st.found[k].line?`<tr class="scan-src"><td colspan="2">${esc(st.found[k].line)}</td></tr>`:""}`).join("")}
+    ${xs.map((x,i)=>`<tr><td><label class="chk"><input type="checkbox" data-scanx="${i}" checked> ${esc(x.n)}</label></td><td><input id="sx_${i}" value="${esc(x.v)}"></td></tr>`).join("")}</table>`
     :`<div class="info">No pude reconocer valores en la foto. Puedes guardarla en Imágenes y escribir los valores a mano.</div>`}
     <div class="row" style="margin-top:10px">
       <div class="field"><label>Guardar como</label><select id="scanCol"><option value="i" ${hasIng?"":"selected"}>Ingreso</option><option value="a" ${hasIng?"selected":""}>Actual (reemplaza)</option>${LABS.some(([k])=>hasText(p.labs?.[k]?.a))?`<option value="n">Nueva toma (los actuales pasan al historial)</option>`:""}<option value="h">Toma anterior (directo al historial)</option></select></div>
-      <div class="field"><label>Fecha en que se tomaron</label><input type="date" id="scanDate" value="${isoToday()}"></div>
+      <div class="field"><label>Fecha en que se tomaron</label><input type="date" id="scanDate" value="${esc(st.date||isoToday())}"></div>
     </div>
     <label class="chk"><input type="checkbox" id="scanKeep" checked> Guardar también la foto en Imágenes</label>
-    <details style="margin:8px 0"><summary class="hint">Ver texto leído</summary><pre class="ocr-text">${esc(st.text)}</pre></details>
+    ${st.ai?"":`<details style="margin:8px 0"><summary class="hint">Ver texto leído</summary><pre class="ocr-text">${esc(st.text)}</pre></details>`}
     <button class="opt primary" onclick="applyScan()">Guardar</button>
     <button class="opt" onclick="scanState=null;closeSheet()">Cancelar</button>`);
 }
@@ -1192,9 +1215,12 @@ async function applyScan(){
   const p=cur(), st=scanState; if(!p||!st) return;
   let col=$("#scanCol").value; const date=$("#scanDate").value; let n=0;
   const vals={}; document.querySelectorAll("[data-scan]").forEach(cb=>{ if(!cb.checked) return; const k=cb.dataset.scan; const v=$("#sv_"+k).value.trim(); if(v) vals[k]=v; });
-  n=Object.keys(vals).length;
-  if(n && col==="h"){ p.labsHist=p.labsHist||[]; p.labsHist.push({id:uid(), fecha:date, v:vals}); }
+  const xv=[]; document.querySelectorAll("[data-scanx]").forEach(cb=>{ if(!cb.checked) return; const x=(st.extra||[])[+cb.dataset.scanx]; const v=$("#sx_"+cb.dataset.scanx).value.trim(); if(x&&v) xv.push({n:x.n,v}); });
+  n=Object.keys(vals).length+xv.length;
+  const xrow=nm=>{ p.labsExtra=p.labsExtra||[]; let e=p.labsExtra.find(y=>(y.n||"").trim().toLowerCase()===nm.trim().toLowerCase()); if(!e){ e={n:nm,i:"",a:""}; p.labsExtra.push(e); } return e; };
+  if(n && col==="h"){ xv.forEach(x=>{ xrow(x.n); vals["x:"+x.n]=x.v; }); p.labsHist=p.labsHist||[]; p.labsHist.push({id:uid(), fecha:date, v:vals}); }
   else if(n){ if(col==="n"){ actualToHist(p); col="a"; }
+    xv.forEach(x=>{ xrow(x.n)[col]=x.v; });
     Object.entries(vals).forEach(([k,v])=>{ p.labs[k]=p.labs[k]||{}; p.labs[k][col]=v; });
     if(col==="i") p.labsIngFecha=date; else p.labsActFecha=date; }
   if($("#scanKeep").checked){ const id=uid(); await IDB.put({id, pid:p.id, data:st.photo, t:Date.now()}); imgCache[id]=st.photo; p.imgs.push({id, cap:"Laboratorios "+fmtDateLong(date), t:Date.now()}); }
@@ -1307,10 +1333,12 @@ function parseCase(raw){
 let caseState=null;
 function openCaseImport(){
   sheet(`<h2>📋 Llenar desde un resumen de caso</h2>
-    <div class="info">Pega aquí el resumen (de WhatsApp, notas, nota de ingreso…) o toma una foto. La app busca los apartados (<b>MC, HEA, antecedentes, signos vitales, EF, labs, IC, plan…</b>) y te muestra lo que encontró para que lo <b>revises antes de guardar</b>. Todo se procesa en tu teléfono.</div>
+    <label for="aiCasePicker" class="opt primary" style="text-align:center;align-items:center" onclick="resetPicker('aiCasePicker');caseKeepText()">✨ Leer foto(s) con IA<small style="color:inherit;opacity:.85">Papeleta, nota o resumen — también letra a mano. Puedes elegir varias fotos.</small></label>
+    <div class="info" style="margin-top:8px">O pega aquí el texto del resumen (de WhatsApp, notas…). Siempre <b>revisas antes de guardar</b>.</div>
     <textarea id="caseText" class="case-ta" placeholder="Ej.:\nFemenina de 45 años, casada, originaria de Chimaltenango.\nMC: dolor abdominal de 3 días.\nHEA: …\nAntecedentes médicos: HTA\nQuirúrgicos: cesárea 2015\nG3 P2 C1 A0, FUR 01/11/2026\nSV: PA 120/80, FC 88, FR 18, T 37.8\nEF: …\nLabs: GB 14,500, Neu 85%, Hb 11.2, Plaq 250,000\nIC: Apendicitis aguda\nPlan: …">${esc(caseState?.text||"")}</textarea>
-    <label for="casePicker" class="opt" style="text-align:center;align-items:center;margin-top:8px" onclick="resetPicker('casePicker');caseKeepText()">📷 Leer el resumen de una foto</label>
-    <button class="opt primary" onclick="analyzeCase()">Analizar y revisar</button>
+    <button class="opt primary" style="margin-top:8px" onclick="aiCaseText()">✨ Acomodar el texto con IA</button>
+    <button class="opt" onclick="analyzeCase()">Acomodar sin IA (en el teléfono)<small>Funciona sin internet; necesita títulos como MC:, HEA:, EF:…</small></button>
+    <label for="casePicker" class="opt" style="text-align:left" onclick="resetPicker('casePicker');caseKeepText()">📷 Leer foto sin IA<small>Solo texto impreso y nítido</small></label>
     <button class="opt" onclick="caseState=null;closeSheet()">Cancelar</button>`);
 }
 function caseKeepText(){ const t=$("#caseText"); if(t) caseState={text:t.value}; }
@@ -1329,30 +1357,96 @@ $("#casePicker").addEventListener("change", async e=>{
     openCaseImport(); toast("Revisa el texto leído y toca “Analizar”");
   }catch(err){ openCaseImport(); alert("No se pudo leer la foto: "+(err.message||err)); }
 });
+
+/* ============ Lectura con IA (Claude, a través de la función pv-ai del servidor) ============ */
+const AI_ERR = {
+  nosync:"Para usar la lectura con IA, primero activa la sincronización (☁︎).",
+  sin_acceso:"No tienes acceso a la lectura con IA. Si eres invitado, puede que el dueño te haya quitado el permiso.",
+  falta_clave:"Todavía falta conectar la cuenta de Claude (Anthropic) en el servidor. Si eres el dueño, sigue los pasos que te dieron para poner la clave; si no, avísale al dueño.",
+  clave_invalida:"La clave de Anthropic guardada en el servidor no es válida. Revísala en Supabase.",
+  clave_sin_permiso:"La clave de Anthropic no tiene permiso. Revisa la cuenta en console.anthropic.com.",
+  limite:"Se hicieron demasiadas lecturas seguidas. Espera un minuto e intenta de nuevo.",
+  rechazo:"La IA no quiso procesar esta imagen. Intenta con otra foto.",
+  solicitud:"La IA no aceptó la solicitud (¿saldo agotado en la cuenta de Anthropic?).",
+  imagenes:"Las fotos son demasiado grandes o son demasiadas (máximo 6).",
+  incompleto:"La lectura salió incompleta. Intenta con menos fotos a la vez."
+};
+function aiErrMsg(e){ const c=String(e?.message||e); return AI_ERR[c] || ("No se pudo leer con IA ("+c+"). Revisa tu conexión."); }
+async function aiRead(mode, images, text){
+  if(!SY) throw new Error("nosync");
+  if(!navigator.onLine) throw new Error("sin internet");
+  if(!SY.own && !SY.mem) throw new Error("needpass");
+  await ensureClaim();
+  const r=await fetch(SB_URL+"/functions/v1/pv-ai",{method:"POST", headers:{apikey:SB_KEY, "Content-Type":"application/json"},
+    body:JSON.stringify({vault:SY.vault, auth:syncAuth(), mode, images, text:text||"", today:isoToday()})});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok || !j.ok){ const err=new Error(j.error||("servidor "+r.status)); if(j.detalle) err.detalle=j.detalle; throw err; }
+  return j.data;
+}
+const ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
+function aiToCase(d){
+  const f={}, t=v=>String(v??"").trim();
+  ["nombre","edad","sexo","estadoCivil","ocupacion","origen","residencia","registro","fechaIngreso","mc","hea","antMed","antQx","antTrauma","antGineco","antAlerg","examen","peso","talla","icIngreso","dieta","plan"]
+    .forEach(k=>{ if(hasText(d[k])) f[k]=t(d[k]); });
+  if(f.fechaIngreso && !ISO_RE.test(f.fechaIngreso)) delete f.fechaIngreso;
+  if(f.sexo && !/^[FM]$/.test(f.sexo)) delete f.sexo;
+  if(hasText(d.labsOtros)) f.labsOtrosIng=t(d.labsOtros);
+  const pick=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>hasText(v)).map(([k,v])=>[k,t(v)]));
+  const go=pick(d.go); if(go.fur && !ISO_RE.test(go.fur)) delete go.fur;
+  return { f, go, sv:pick(d.sv), labs:pick(d.labs), ai:true, found:1, pre:"", dudas:t(d.dudas),
+    labsExtra:(d.labsExtra||[]).filter(x=>hasText(x.n)&&hasText(x.v)).map(x=>({n:t(x.n),v:t(x.v)})),
+    labsFecha: ISO_RE.test(t(d.labsFecha))?t(d.labsFecha):"",
+    atb:(d.antibioticos||[]).filter(a=>hasText(a.nombre)).map(a=>({nombre:t(a.nombre), inicio:ISO_RE.test(t(a.inicio))?t(a.inicio):""})),
+    sols:(d.soluciones||[]).filter(x=>hasText(x.s)).map(x=>t(x.s)+(hasText(x.v)?" a "+t(x.v):"")),
+    meds:(d.medicamentos||[]).filter(hasText).map(t) };
+}
+function aiWait(title){ sheet(`<h2>✨ ${title}</h2><div class="info">Leyendo con IA… suele tardar entre 10 y 40 segundos.<br><br>La foto se envía cifrada al servidor y a Claude (Anthropic) solo para leerla.</div>`); }
+async function runAiCase(images, text){
+  aiWait("Leyendo el resumen");
+  try{ const d=await aiRead("caso", images, text); showCaseReview(aiToCase(d), text||caseState?.text||""); }
+  catch(e){
+    if(e.message==="needpass"){ askOwnerPass(()=>runAiCase(images,text)); return; }
+    openCaseImport(); alert(aiErrMsg(e)+(e.detalle?"\n\n("+e.detalle+")":""));
+  }
+}
+function aiCaseText(){ const t=$("#caseText").value; if(!t.trim()){ alert("Pega primero el texto, o usa “Leer foto(s) con IA”."); return; } caseState={text:t}; runAiCase([], t); }
+$("#aiCasePicker").addEventListener("change", async e=>{
+  const files=[...e.target.files].slice(0,6); if(!files.length || !cur()) return;
+  if(!SY){ alert(AI_ERR.nosync); return; }
+  aiWait("Preparando fotos");
+  try{ const imgs=[]; for(const f of files) imgs.push((await compressMax(f,2000)).split(",")[1]); runAiCase(imgs, caseState?.text||""); }
+  catch(err){ openCaseImport(); alert("No se pudo abrir la foto: "+(err.message||err)); }
+});
+
 function analyzeCase(){
   const t=$("#caseText").value; if(!t.trim()){ alert("Pega primero el texto del resumen."); return; }
-  const r=parseCase(t); caseState={text:t, r}; const p=cur(); const items=[];
+  showCaseReview(parseCase(t), t);
+}
+function showCaseReview(r, t){
+  caseState={text:t, r}; const p=cur(); const items=[];
   const add=(id,label,val,cur0,area)=>items.push({id,label,val,cur0,area});
   Object.entries(r.f).forEach(([k,v])=>{ if(k==="antGineco") return; add("f:"+k, CASE_LABEL[k]||k, v, p[k], ["mc","hea","antMed","antQx","antTrauma","antAlerg","examen","labsOtrosIng","icIngreso","plan","dieta"].includes(k)); });
   if(r.f.antGineco) add("f:antGineco", CASE_LABEL.antGineco, r.f.antGineco, p.antGineco, true);
   const goTxt=[["g","G"],["p","P"],["c","C"],["a","A"]].filter(([k])=>r.go[k]!=null).map(([k,l])=>l+r.go[k]).join(" ")+(r.go.fur?" · FUR "+fmtDateLong(r.go.fur):"")+(r.go.ciclo?" · "+r.go.ciclo:"");
   const svTxt=SV.filter(([k])=>r.sv[k]).map(([k,l])=>l.replace(" %","").replace(" °C","")+" "+r.sv[k]).join(" · ");
-  const labTxt=LABS.filter(([k])=>r.labs[k]).map(([k,l])=>l+" "+r.labs[k]).join(" · ");
+  const labTxt=[...LABS.filter(([k])=>r.labs[k]).map(([k,l])=>l+" "+r.labs[k]), ...(r.labsExtra||[]).map(x=>x.n+" "+x.v)].join(" · ");
   const hasIng=LABS.some(([k])=>hasText(p.labs?.[k]?.i));
   const blk=(id,label,body,checked=true)=>`<div class="case-item"><label class="chk"><input type="checkbox" data-case="${id}" ${checked?"checked":""}> <b>${label}</b></label>${body}</div>`;
   let h=`<h2>🔎 Revisa lo encontrado</h2>`;
+  if(r.ai) h+=`<div class="info">✨ Leído con IA. <b>Revisa con cuidado</b>: puede equivocarse, sobre todo con letra a mano.</div>`;
+  if(hasText(r.dudas)) h+=`<div class="warnbox" style="display:block">⚠ <b>Verifica:</b> ${esc(r.dudas)}</div>`;
   if(!r.found && !items.length && !goTxt && !svTxt && !labTxt){
     h+=`<div class="info">No reconocí apartados en el texto. Funciona mejor si el resumen tiene títulos como <b>MC:</b>, <b>HEA:</b>, <b>Antecedentes:</b>, <b>EF:</b>, <b>Labs:</b>, <b>IC:</b>, <b>Plan:</b>.</div>`
       + blk("pre","Guardar todo el texto en “Historia de la enfermedad actual”",`<textarea data-cv="pre" rows="5">${esc(r.pre)}</textarea>`,false);
   } else {
     h+=`<div class="info">Corrige lo que haga falta y desmarca lo que no quieras. Lo que ya tenías escrito <b>no se reemplaza</b> salvo que lo marques (⚠).</div>`;
-    h+=items.map(it=>{ const has=hasText(it.cur0)&&String(it.cur0).trim()!==String(it.val).trim();
+    h+=items.map(it=>{ const dflt=(it.id==="f:fechaIngreso"&&it.cur0===isoToday())||(it.id==="f:sexo"&&it.cur0==="F"); const has=!dflt&&hasText(it.cur0)&&String(it.cur0).trim()!==String(it.val).trim();
       const inp=it.area?`<textarea data-cv="${it.id}" rows="${Math.min(8,Math.max(2,Math.ceil(String(it.val).length/38)))}">${esc(it.val)}</textarea>`:`<input type="text" data-cv="${it.id}" value="${esc(it.val)}">`;
       return blk(it.id, it.label, (has?`<div class="warn">⚠ Reemplaza lo que ya tienes: “${esc(String(it.cur0).slice(0,60))}${String(it.cur0).length>60?"…":""}”</div>`:"")+inp, !has); }).join("");
     if(goTxt) h+=blk("go","Gineco-obstétricos",`<div class="hint">${esc(goTxt)}</div>`);
     if(svTxt) h+=blk("sv","Signos vitales de ingreso",`<div class="hint">${esc(svTxt)}</div>`);
-    if(labTxt) h+=blk("labs","Laboratorios",`<div class="hint">${esc(labTxt)}</div><div class="field" style="margin-top:6px"><select id="caseLabCol"><option value="i" ${hasIng?"":"selected"}>Guardar como Ingreso</option><option value="a" ${hasIng?"selected":""}>Guardar como Actual</option></select></div>`);
-    if(r.atb.length) h+=blk("atb","Antibióticos (revisa la fecha de inicio después)",r.atb.map((x,i)=>`<input type="text" data-cv="atb:${i}" value="${esc(x)}">`).join(""));
+    if(labTxt) h+=blk("labs","Laboratorios",`<div class="hint">${esc(labTxt)}</div>${r.labsFecha?`<div class="hint">Tomados el ${esc(fmtDateLong(r.labsFecha))}</div>`:""}<div class="field" style="margin-top:6px"><select id="caseLabCol"><option value="i" ${hasIng?"":"selected"}>Guardar como Ingreso</option><option value="a" ${hasIng?"selected":""}>Guardar como Actual</option></select></div>`);
+    if(r.atb.length) h+=blk("atb","Antibióticos (revisa la fecha de inicio después)",r.atb.map((x,i)=>`<input type="text" data-cv="atb:${i}" value="${esc(x.nombre??x)}">${x.inicio?`<div class="hint">Inicio: ${esc(fmtDateLong(x.inicio))}</div>`:""}`).join(""));
     if(r.sols.length) h+=blk("sols","Soluciones",r.sols.map((x,i)=>`<input type="text" data-cv="sol:${i}" value="${esc(x)}">`).join(""));
     if(r.meds.length) h+=blk("meds","Otros medicamentos",r.meds.map((x,i)=>`<input type="text" data-cv="med:${i}" value="${esc(x)}">`).join(""));
   }
@@ -1370,9 +1464,11 @@ function applyCase(){
   if(on("go")){ p.go=p.go||{}; Object.entries(r.go).forEach(([k,v])=>{ p.go[k]=v; }); n++; }
   if(on("sv")){ p.sv=p.sv||{}; Object.entries(r.sv).forEach(([k,v])=>{ p.sv[k]=p.sv[k]||{}; p.sv[k].i=v; }); n++; }
   if(on("labs")){ const col=$("#caseLabCol")?.value||"i"; Object.entries(r.labs).forEach(([k,v])=>{ p.labs[k]=p.labs[k]||{}; p.labs[k][col]=v; });
-    if(col==="i"&&!p.labsIngFecha) p.labsIngFecha=p.fechaIngreso||isoToday(); if(col==="a"&&!p.labsActFecha) p.labsActFecha=isoToday(); n++; }
-  if(on("atb")) r.atb.forEach((x,i)=>{ const v=val("atb:"+i); if(v){ p.atb=p.atb||[]; p.atb.push({nombre:v, inicio:""}); } });
-  if(on("sols")) r.sols.forEach((x,i)=>{ const v=val("sol:"+i); if(v){ const mm=v.match(/^(.*?)(?:\s+(?:a|@)\s+|\s+)(\d+\s*(?:ml|cc)\s*\/\s*h(?:ora)?)\s*$/i); p.soluciones.push(mm?{s:mm[1],v:mm[2]}:{s:v,v:""}); } });
+    (r.labsExtra||[]).forEach(x=>{ p.labsExtra=p.labsExtra||[]; let e=p.labsExtra.find(y=>(y.n||"").trim().toLowerCase()===x.n.trim().toLowerCase()); if(!e){ e={n:x.n,i:"",a:""}; p.labsExtra.push(e); } e[col]=x.v; });
+    const dd=r.labsFecha||(col==="i"?p.fechaIngreso:"")||isoToday();
+    if(col==="i"&&(r.labsFecha||!p.labsIngFecha)) p.labsIngFecha=dd; if(col==="a"&&(r.labsFecha||!p.labsActFecha)) p.labsActFecha=dd; n++; }
+  if(on("atb")) r.atb.forEach((x,i)=>{ const v=val("atb:"+i); if(v){ p.atb=p.atb||[]; p.atb.push({nombre:v, inicio:x.inicio||""}); } });
+  if(on("sols")) r.sols.forEach((x,i)=>{ const v=val("sol:"+i); if(v){ const mm=v.match(/^(.*?)\s+(?:a|@)\s+(\d.*)$/i)||v.match(/^(.*?)\s+(\d+\s*(?:ml|cc)\s*\/\s*h(?:ora)?)\s*$/i); p.soluciones.push(mm?{s:mm[1],v:mm[2]}:{s:v,v:""}); } });
   if(on("meds")) r.meds.forEach((x,i)=>{ const v=val("med:"+i); if(v) p.meds.push({n:v}); });
   if(["atb","sols","meds"].some(on)) n++;
   p.updated=Date.now(); caseState=null; persist(); closeSheet(); view.tab="editar"; renderPatient(); window.scrollTo(0,0);
@@ -1625,8 +1721,13 @@ async function deriveSync(pass){
   const base=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveBits","deriveKey"]);
   const vb=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("pase-visita/vault/v1"),iterations:150000,hash:"SHA-256"},base,256);
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode("pase-visita/key/v1"),iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
-  return { vault:hex(vb), jwk:await crypto.subtle.exportKey("jwk",key) };
+  const ob=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("pase-visita/owner/v1"),iterations:150000,hash:"SHA-256"},base,256);
+  return { vault:hex(vb), jwk:await crypto.subtle.exportKey("jwk",key), own:hex(ob) };
 }
+function syncAuth(){ return (SY && (SY.own || SY.mem)) || null; }
+async function sha256hex(t){ return hex(await crypto.subtle.digest("SHA-256", enc.encode(t))); }
+const b64url = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64url = s => decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
 async function getKey(){ return cryptoKey || (cryptoKey = await crypto.subtle.importKey("jwk",SY.jwk,{name:"AES-GCM"},false,["encrypt","decrypt"])); }
 async function seal(obj){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await getKey(),enc.encode(JSON.stringify(obj))); return {iv:buf2b64(iv), data:buf2b64(ct)}; }
 async function unseal(iv,data){ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b642buf(iv)},await getKey(),b642buf(data)); return JSON.parse(dec.decode(pt)); }
@@ -1634,8 +1735,9 @@ async function rpc(fn, body){
   const bodyStr=JSON.stringify(body);
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:"POST", cache:"no-store", keepalive: bodyStr.length<60000,
     headers:{apikey:SB_KEY, Authorization:"Bearer "+SB_KEY, "Content-Type":"application/json"}, body:bodyStr});
-  if(!r.ok) throw new Error("Servidor "+r.status);
-  return r.json();
+  if(!r.ok){ let t=""; try{ t=await r.text(); }catch(e){}
+    throw new Error(/sin_acceso/.test(t)?"sin_acceso":/no_dueno/.test(t)?"no_dueno":"Servidor "+r.status); }
+  const t=await r.text(); return t?JSON.parse(t):null;
 }
 function localItems(){
   const m={};
@@ -1679,7 +1781,7 @@ async function pull(){
   let since = SY.since ? new Date(new Date(SY.since.replace(/(\.\d{3})\d+/,"$1")).getTime()-120000).toISOString() : "1970-01-01T00:00:00Z";
   let changed=false, guard=0;
   while(guard++<200){
-    const rows = await rpc("pv_pull", {p_vault:SY.vault, p_since:since, p_limit:20});
+    const rows = await rpc("pv_pull2", {p_vault:SY.vault, p_auth:syncAuth(), p_since:since, p_limit:20});
     if(!rows.length) break;
     let local = localItems();
     for(const row of rows){
@@ -1741,7 +1843,7 @@ async function push(){
       if(payload.k==="img"){ const o=await IDB.get(payload.id).catch(()=>null); if(!o){ continue; } payload={k:"img", id:o.id, data:o.data, t:o.t}; }
       const s=await seal(payload); rows.push({id, updated:it.u, deleted:false, iv:s.iv, data:s.data});
     }
-    if(rows.length) await rpc("pv_push", {p_vault:SY.vault, p_items:rows});
+    if(rows.length) await rpc("pv_push2", {p_vault:SY.vault, p_auth:syncAuth(), p_items:rows});
     rows.forEach(r=>{ SY.pushed[r.id]=r.updated; }); saveSY();
   };
   for(let i=0;i<small.length;i+=20) await send(small.slice(i,i+20));
@@ -1764,8 +1866,8 @@ async function syncNow(){
   syncing=true; setSync("busy");
   if(saveTimer) persist(); else { try{ stampChanges(); }catch(e){} }
   try{ await pull(); await push(); SY.lastOk=Date.now(); SY.err=""; setSync("ok"); }
-  catch(e){ SY.err=String(e&&e.message||e); setSync(navigator.onLine?"error":"offline"); }
-  saveSY(); syncing=false;
+  catch(e){ SY.err=String(e&&e.message||e); setSync(navigator.onLine?"error":"offline"); if(SY.err==="sin_acceso"){ syncing=false; handleNoAccess(); return; } }
+  if(SY) saveSY(); syncing=false;
   if(syncAgain){ syncAgain=false; syncSoon(); }
 }
 function setSync(s){ syncState=s; paintSync(); }
@@ -1792,8 +1894,10 @@ function openSync(){
   const pend = pendingCount();
   sheet(`<h2>☁︎ Sincronización automática</h2>
     <div class="info"><b>${esc(st)}</b><br>Última sincronización: ${esc(last)}<br>${pend?`Cambios por enviar: <b>${pend}</b>`:"No hay cambios pendientes."}</div>
-    <p>Se sincroniza sola al escribir, al abrir la app y cada minuto. Lo que escribas en el otro dispositivo aparece aquí en segundos.</p>
+    ${SY.mem?`<div class="info">👥 Estás en el equipo como <b>${esc(SY.memName||"invitado")}</b>. Ves y editas los mismos pacientes que el resto del equipo.</div>`:""}
+    <p>Se sincroniza sola al escribir, al abrir la app y cada pocos segundos. Lo que escriba otra persona o tu otro dispositivo aparece aquí casi al instante.</p>
     <button class="opt primary" onclick="closeSheet();syncNow()">Sincronizar ahora</button>
+    ${SY.mem?"":`<button class="opt" onclick="openTeam()">👥 Equipo: compartir la app<small>Invita a otra persona con un link y decide si puede usarla o no</small></button>`}
     <button class="opt" onclick="disableSync()">Desactivar en este dispositivo<small>Tus datos se quedan en este dispositivo</small></button>
     <button class="opt" onclick="closeSheet()">Cerrar</button>`);
 }
@@ -1805,7 +1909,7 @@ async function enableSync(){
   const btn=$("#spGo"); btn.disabled=true; btn.textContent="Preparando…";
   try{
     const d=await deriveSync(a);
-    SY={vault:d.vault, jwk:d.jwk, since:"", pushed:{}, lastOk:0, err:""}; cryptoKey=null; saveSY();
+    SY={vault:d.vault, jwk:d.jwk, own:d.own, since:"", pushed:{}, lastOk:0, err:""}; cryptoKey=null; saveSY();
     const before=Object.keys(S.patients).length + S.altas.length;
     btn.textContent="Buscando tus datos…";
     await pull();
@@ -1823,14 +1927,127 @@ function disableSync(){
   if(!confirm("¿Desactivar la sincronización en este dispositivo? Tus datos se quedan aquí, pero ya no se enviarán ni recibirán cambios.")) return;
   SY=null; cryptoKey=null; saveSY(); setSync("none"); closeSheet(); toast("Sincronización desactivada");
 }
+
+/* ============ Equipo: compartir con otras personas (el dueño decide quién entra) ============ */
+let ownerAfter=null;
+function askOwnerPass(after, why){
+  ownerAfter=after||null;
+  sheet(`<h2>🔑 Confirma tu clave</h2>
+    <div class="info">${why||"Para compartir la app y usar la lectura con IA, confirma tu <b>clave de sincronización</b>."}<br><br>Se pide <b>una sola vez</b> en cada dispositivo tuyo (teléfono y computadora).</div>
+    <div class="field"><label>Clave de sincronización</label><input id="opw" type="password" autocomplete="current-password"></div>
+    <button class="opt primary" id="opGo" onclick="submitOwnerPass()">Confirmar</button>
+    <button class="opt" onclick="ownerAfter=null;closeSheet()">Cancelar</button>`);
+  setTimeout(()=>$("#opw")?.focus(),100);
+}
+async function submitOwnerPass(){
+  const pw=$("#opw").value, btn=$("#opGo"); if(!pw) return;
+  btn.disabled=true; btn.textContent="Verificando…";
+  try{
+    const d=await deriveSync(pw);
+    if(d.vault!==SY.vault){ alert("Esa no es la clave de sincronización que usas en este dispositivo."); btn.disabled=false; btn.textContent="Confirmar"; return; }
+    await rpc("pv_claim",{p_vault:SY.vault, p_owner:d.own});
+    SY.own=d.own; SY.claimed=true; SY.needPass=false; SY.err=""; saveSY(); closeSheet(); syncNow();
+    const a=ownerAfter; ownerAfter=null; if(a) a();
+  }catch(e){
+    alert(e.message==="no_dueno"?"Esta cuenta ya tiene otro dueño registrado.":"No se pudo verificar: "+(e.message||e)+"\nRevisa tu conexión.");
+    btn.disabled=false; btn.textContent="Confirmar";
+  }
+}
+async function ensureClaim(){ if(SY.own && !SY.claimed){ await rpc("pv_claim",{p_vault:SY.vault, p_owner:SY.own}); SY.claimed=true; saveSY(); } }
+async function wipeTeamData(){
+  S.patients={}; S.altas=[]; S.tomb={}; persist();
+  try{ localStorage.removeItem(SNAP_KEY); }catch(e){}
+  try{ for(const k of await IDB.keys()){ await IDB.del(k); delete imgCache[k]; } }catch(e){}
+}
+async function handleNoAccess(){
+  if(!SY) return;
+  if(SY.mem){ // invitado al que el dueño quitó el permiso: se borran los pacientes del equipo de este dispositivo
+    const who=SY.memName||""; SY=null; cryptoKey=null; saveSY(); setSync("none");
+    await wipeTeamData(); closeSheet(); view={name:"home"}; render();
+    alert(`El dueño de la app quitó tu acceso al equipo${who?" ("+who+")":""}.\n\nLos pacientes del equipo se borraron de este dispositivo.`);
+    return;
+  }
+  SY.needPass=true; saveSY(); setSync("error");
+  if(!$("#modal").innerHTML) askOwnerPass(null, "Activaste el <b>Equipo</b> desde tu otro dispositivo. Por seguridad, confirma aquí tu <b>clave de sincronización</b> para seguir sincronizando.");
+}
+async function openTeam(){
+  if(!SY){ alert("Primero activa la sincronización (☁︎) con tu clave."); return; }
+  if(SY.mem){ openSync(); return; }
+  if(!SY.own){ askOwnerPass(openTeam); return; }
+  sheet(`<h2>👥 Equipo</h2><div class="info">Cargando…</div>`);
+  let list=[];
+  try{ list = SY.claimed ? await rpc("pv_member_list",{p_vault:SY.vault, p_owner:SY.own}) : []; }
+  catch(e){ if(e.message==="no_dueno"){ SY.own=null; SY.claimed=false; saveSY(); closeSheet(); alert("La clave guardada no coincide con la del dueño. Confírmala de nuevo."); return; } sheet(`<h2>👥 Equipo</h2><div class="info">No se pudo cargar (¿sin internet?).</div><button class="opt" onclick="closeSheet()">Cerrar</button>`); return; }
+  const ago=t=>{ if(!t) return "Aún no ha entrado"; const m=Math.round((Date.now()-new Date(t))/60000); return m<10?"Activa ahora":m<60?`Activa hace ${m} min`:m<1440?`Activa hace ${Math.round(m/60)} h`:`Activa hace ${Math.round(m/1440)} día(s)`; };
+  sheet(`<h2>👥 Equipo</h2>
+    <div class="info">Tú eres el <b>dueño</b>. Cada persona recibe <b>su propio link</b>: al abrirlo, ve y edita los mismos pacientes, y todo se sincroniza casi al instante. Puedes quitarle el permiso cuando quieras.</div>
+    ${list.length?list.map(m=>`<div class="case-item" style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1"><b>${esc(m.name||"(sin nombre)")}</b><div class="hint">${m.active?esc(ago(m.last_seen)):"⛔ Sin permiso"}</div></div>
+        ${SY.inv&&SY.inv[m.id]&&m.active?`<button class="mini" style="border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:6px 8px" onclick="shareInvite('${esc(m.id)}')">📤 Link</button>`:""}
+        <label class="chk" style="margin:0"><input type="checkbox" ${m.active?"checked":""} onchange="teamSet('${esc(m.id)}',this.checked)"> Permitir</label>
+        <button class="del" style="width:40px" onclick="teamDel('${esc(m.id)}','${esc((m.name||"").replace(/'/g,""))}')" aria-label="Quitar">✕</button></div>`).join("")
+      :`<p class="hint">Todavía no has invitado a nadie.</p>`}
+    <div class="field" style="margin-top:10px"><label>Invitar a una persona nueva</label><input id="invName" placeholder="Nombre (ej.: Dra. López)"></div>
+    <button class="opt primary" id="invGo" onclick="teamInvite()">➕ Crear link de invitación</button>
+    <p class="hint">⚠ El link es personal: mándalo solo a esa persona (por WhatsApp, por ejemplo), no lo publiques en grupos. Al quitarle el permiso, la próxima vez que abra la app con internet se borran los pacientes de su teléfono.</p>
+    <button class="opt" onclick="closeSheet()">Cerrar</button>`);
+}
+async function teamInvite(){
+  const name=$("#invName").value.trim(); if(!name){ alert("Escribe el nombre de la persona."); return; }
+  const btn=$("#invGo"); btn.disabled=true; btn.textContent="Creando…";
+  try{
+    const tok=hex(crypto.getRandomValues(new Uint8Array(24)).buffer);
+    await ensureClaim();
+    await rpc("pv_member_add",{p_vault:SY.vault, p_owner:SY.own, p_token:tok, p_name:name});
+    const id=await sha256hex(tok); SY.inv=SY.inv||{}; SY.inv[id]={t:tok,n:name}; saveSY();
+    shareInvite(id);
+  }catch(e){ alert("No se pudo crear la invitación: "+(e.message||e)); btn.disabled=false; btn.textContent="➕ Crear link de invitación"; }
+}
+function inviteURL(inv){ return location.origin+location.pathname+"#unirse="+b64url(JSON.stringify({v:SY.vault,k:SY.jwk.k,t:inv.t,n:inv.n})); }
+function shareInvite(id){
+  const inv=SY.inv&&SY.inv[id]; if(!inv) return;
+  const url=inviteURL(inv), text=`Hola ${inv.n}, te comparto la app de Pase de Visita. Abre este link en tu teléfono (en Safari si es iPhone) y luego agrégala a la pantalla de inicio:`;
+  window.__inv={url,text};
+  sheet(`<h2>📤 Invitación para ${esc(inv.n)}</h2>
+    <div class="info">Envíale este link. Al abrirlo, su app se conecta sola al equipo y verá los mismos pacientes.</div>
+    <button class="opt primary" onclick="doShareInvite()">📤 Enviar (WhatsApp, mensaje…)</button>
+    <button class="opt" onclick="copyText(window.__inv.text+'\\n'+window.__inv.url)">📋 Copiar link</button>
+    <button class="opt" onclick="openTeam()">‹ Volver a Equipo</button>`);
+}
+function doShareInvite(){ const i=window.__inv; if(navigator.share) navigator.share({title:"Pase de Visita", text:i.text, url:i.url}).catch(()=>{}); else copyText(i.text+"\n"+i.url); }
+async function teamSet(id,on){
+  try{ await rpc("pv_member_set",{p_vault:SY.vault, p_owner:SY.own, p_id:id, p_active:on}); toast(on?"Permiso activado":"Permiso quitado"); }
+  catch(e){ alert("No se pudo cambiar: "+(e.message||e)); }
+  openTeam();
+}
+async function teamDel(id,name){
+  if(!confirm(`¿Quitar a ${name||"esta persona"} del equipo por completo? Ya no podrá entrar con su link.`)) return;
+  try{ await rpc("pv_member_del",{p_vault:SY.vault, p_owner:SY.own, p_id:id}); if(SY.inv) delete SY.inv[id]; saveSY(); }
+  catch(e){ alert("No se pudo quitar: "+(e.message||e)); }
+  openTeam();
+}
+function checkJoin(){
+  const m=location.hash.match(/^#unirse=([A-Za-z0-9_-]+)/); if(!m) return;
+  history.replaceState(null,"",location.pathname+location.search);
+  let d; try{ d=JSON.parse(unb64url(m[1])); }catch(e){ alert("El link de invitación está incompleto. Pide que te lo vuelvan a enviar."); return; }
+  if(!d || !d.v || !d.k || !d.t){ alert("El link de invitación no es válido."); return; }
+  if(SY && SY.vault===d.v){ if(SY.own) { toast("Este es tu propio link de invitación"); return; } SY.mem=d.t; SY.memName=d.n; saveSY(); syncNow(); toast("Ya estás en el equipo"); return; }
+  const n=Object.keys(S.patients).length+S.altas.length;
+  if(!confirm(`Invitación al equipo de Pase de Visita${d.n?" para "+d.n:""}.\n\nVas a ver y editar los pacientes del equipo; todo se sincroniza solo.${n?`\n\nOjo: los ${n} paciente(s) que ya tienes en este dispositivo también se compartirán con el equipo.`:""}${SY?"\n\nEste dispositivo dejará de sincronizar con su cuenta anterior.":""}\n\n¿Aceptar?`)) return;
+  SY={vault:d.v, jwk:{kty:"oct",k:d.k,alg:"A256GCM",ext:true,key_ops:["encrypt","decrypt"]}, mem:d.t, memName:d.n||"", since:"", pushed:{}, lastOk:0, err:""};
+  cryptoKey=null; saveSY(); setSync("idle");
+  toast("Conectando al equipo…");
+  syncNow().then(()=>{ if(SY){ render(); toast("¡Listo! Ya estás en el equipo"); } });
+}
+
 window.addEventListener("online", ()=>syncNow());
 window.addEventListener("offline", ()=>setSync("offline"));
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ if(SY && navigator.onLine && !syncing){ if(saveTimer) persist(); try{ stampChanges(); }catch(e){} push().then(saveSY).catch(()=>{}); } } else syncNow(); });
 window.addEventListener("pagehide", ()=>{ if(SY && navigator.onLine && !syncing){ try{ stampChanges(); }catch(e){} push().then(saveSY).catch(()=>{}); } });
-setInterval(()=>{ if(!document.hidden) syncNow(); }, 60000);
+setInterval(()=>{ if(!document.hidden) syncNow(); }, 15000); // casi al instante entre dispositivos
 
 /* ============ Inicio ============ */
-render(); lock(); gcImages(); setTimeout(syncNow, 800);
+checkJoin(); render(); lock(); gcImages(); setTimeout(syncNow, 800);
 setInterval(()=>{ if(view.name==="home" && !query && !$("#modal").innerHTML) renderHome(); }, 60*60*1000);
 /* --- Actualizaciones: revisa al abrir y al volver a la app --- */
 let swReg=null, reloading=false;
