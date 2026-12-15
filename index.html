@@ -215,11 +215,36 @@ table.calc td:first-child{color:var(--muted);width:42%}
 .sol-row{display:grid;grid-template-columns:1.2fr 1fr 40px;gap:6px;align-items:center;margin-bottom:6px}
 .pend-row{display:grid;grid-template-columns:30px 1fr 40px;gap:6px;align-items:start;margin-bottom:6px}
 .pend-row input[type=checkbox]{width:24px;height:24px;margin-top:10px;accent-color:var(--accent)}
-.pend-row.done .pend-main input{text-decoration:line-through;color:var(--muted)}
+.pend-row.done .pend-main textarea{text-decoration:line-through;color:var(--muted)}
+.pend-main textarea{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px;font-size:16px;line-height:1.35;width:100%;min-width:0;min-height:42px;resize:none;overflow:hidden;display:block}
+.pend-main textarea:focus,.pend-add input:focus{outline:2px solid var(--accent);outline-offset:-1px;background:var(--surface)}
+.pend-date{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+.pend-date input[type=date]{width:136px;min-height:32px;padding:4px 8px;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px}
+.pend-date .late{color:var(--warn);font-weight:650}
+.pend-date .ok{color:var(--accent);font-weight:650}
+.pend-add{display:grid;grid-template-columns:1fr 46px;gap:6px}
+.pend-add input{border:1px dashed var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px;font-size:16px;width:100%;min-width:0}
+.pend-add button{border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:22px;font-weight:700}
+.pend-done{margin:2px 0 8px}
+.pend-done > summary{font-size:13px;font-weight:650;color:var(--muted);padding:8px 2px;cursor:pointer}
+/* pestañas de la pantalla principal */
+.bottomnav button.on{background:var(--accent-soft);color:var(--accent)}
+.bottomnav.home button{padding:0 4px;font-size:14.5px;white-space:nowrap}
+.bed-row{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;margin-bottom:10px}
+.bed-link{display:flex;width:100%;border:0;background:transparent;padding:0 0 8px;text-align:left;align-items:baseline;gap:8px}
+.bed-link .num{font-weight:800;color:var(--accent);white-space:nowrap}
+.bed-link .name{font-weight:650;flex:1;min-width:0}
+.bed-link .name span{font-weight:400;color:var(--muted)}
+.bed-link .day{font-size:13px;font-weight:650;color:var(--muted);white-space:nowrap}
+.q-line{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:14.5px;line-height:1.35;padding:5px 0;border-top:1px solid var(--line)}
+.q-line .k{font-size:12px;font-weight:700;color:var(--muted);padding-top:1px}
+.q-line .off{color:var(--muted)}
+.q-line b.lb{font-weight:650}
+.q-line .lv{display:inline-block;margin-right:10px}
 .pend-at{font-size:12px;color:var(--accent);margin:3px 2px 0}
 .pend-sum p{margin:3px 0}
 .med-row{display:grid;grid-template-columns:1fr 40px;gap:6px;align-items:center;margin-bottom:6px}
-.med-row input,.sol-row input,.pend-main input,.op-box input,.op-box textarea{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px;font-size:16px;width:100%;min-width:0}
+.med-row input,.sol-row input,.op-box input,.op-box textarea{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px;font-size:16px;width:100%;min-width:0}
 .med-row input:focus,.sol-row input:focus,.atb-row input:focus{outline:2px solid var(--accent);outline-offset:-1px;background:var(--surface)}
 .atb-day{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .atb-day .mini{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:650;margin-left:auto}
@@ -275,7 +300,7 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "10 · 12 dic";
+const APP_VERSION = "11 · 14 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
@@ -299,6 +324,17 @@ function migrateP(p){ // v7: signos vitales ingreso/actual, linfocitos → otros
   if(!p.sv){ p.sv={}; [["pa","pa"],["fc","fc"],["fr","fr"],["temp","temp"],["sat","sat"],["glu","glu"]].forEach(([o,k])=>{ if(p[o]!=null&&String(p[o]).trim()!==""){ p.sv[k]={i:p[o],a:""}; } delete p[o]; }); }
   if(p.labs&&p.labs.linf){ const v=p.labs.linf; if((v.i||"").trim()||(v.a||"").trim()){ p.labsExtra=p.labsExtra||[]; p.labsExtra.push({n:"Linfocitos %",i:v.i||"",a:v.a||""}); } delete p.labs.linf; }
   if(!p.labs) p.labs={}; if(!p.go) p.go={}; if(!p.soluciones) p.soluciones=[]; if(!p.pend) p.pend=[]; if(!p.sexo) p.sexo="F"; if(!p.meds) p.meds=[]; if(!p.ops) p.ops=[]; if(!p.labsHist) p.labsHist=[];
+  p.pend=p.pend.filter(Boolean).map((x,i)=>normPend(x,i));
+}
+/* Pendientes: cada uno lleva su id y la hora de su último cambio, para que dos personas puedan editar a la vez
+   pendientes distintos de la misma cama. "del" = quitado (se conserva la marca para que no reaparezca al sincronizar).
+   A los de versiones viejas se les da un id por su posición: sale igual en todos los dispositivos. */
+function normPend(x,i){ return {id:x.id||"L"+String(i).padStart(3,"0"), t:x.t||"", fecha:x.fecha||"", done:!!x.done, at:x.at||null, c:x.c||0, u:x.u||0, del:!!x.del}; }
+function mergePend(win, lose){
+  const m=new Map();
+  (win||[]).forEach((x,i)=>{ const n=normPend(x,i); m.set(n.id,n); });
+  (lose||[]).forEach((x,i)=>{ const n=normPend(x,i), o=m.get(n.id); if(!o || n.u>o.u) m.set(n.id,n); });
+  return [...m.values()].sort((a,b)=>a.c-b.c||(a.id<b.id?-1:a.id>b.id?1:0));
 }
 function migrate(){
   if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[]; if(!S.tomb) S.tomb={};
@@ -443,23 +479,28 @@ function blankPatient(){
 /* ============ Navegación ============ */
 let view = {name:"home"};
 let query = "";
+let homeTab = "camas", homeY = 0; // camas · resumen · pend
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 window.addEventListener("popstate", ()=>{
   if($("#viewerHost").innerHTML){ $("#viewerHost").innerHTML=""; renderPatient(); return; }
   if(!$("#report").classList.contains("hidden")){ closeReport(); return; }
   if($("#modal").innerHTML){ closeSheet(); }
-  if(view.name!=="home"){ view={name:"home"}; render(); }
+  if(view.name!=="home"){ view={name:"home"}; render(); window.scrollTo(0,homeY); }
 });
-function pushPatient(bed, tab){ history.pushState({},""); go({name:"patient", bed, tab}); }
+function pushPatient(bed, tab){ if(view.name==="home") homeY=window.scrollY; history.pushState({},""); go({name:"patient", bed, tab}); }
 function render(){ if(view.name==="home") renderHome(); else renderPatient(); paintSync(); }
 
 /* ============ Pantalla principal: camas ============ */
 function renderHome(){
-  $("#bottomnav").classList.add("hidden");
+  const nav=$("#bottomnav"); nav.className="bottomnav home"; nav.innerHTML=homeNavHTML();
   $("#bar").innerHTML = `
     <h1>Pase de visita<small>${esc(S.servicio)}</small></h1>
     <span class="save ok" id="saveLbl"></span><button class="ibtn" id="syncBtn" onclick="openSync()" aria-label="Sincronización" style="min-width:36px;padding:0 8px">☁︎</button>
     <button class="ibtn" onclick="openMenu()" aria-label="Menú">☰</button>`;
+  if(homeTab!=="camas"){
+    $("#app").innerHTML = homeTab==="resumen" ? quickHTML() : pendBoardHTML();
+    document.querySelectorAll("#app textarea").forEach(autosize); return;
+  }
   const occ = S.beds.filter(b=>S.patients[b]).length;
   const q = query.trim().toLowerCase();
   let backupWarn = "";
@@ -504,6 +545,66 @@ function renderHomeGrid(){
 }
 function newPatient(bed){ S.patients[bed]=blankPatient(); save(); pushPatient(bed,"editar"); }
 
+/* ============ Pestañas generales: Resumen y Pendientes ============ */
+function homeNavHTML(){
+  const n=occupiedBeds().reduce((a,b)=>a+pendOpen(S.patients[b]).length,0);
+  const b=(id,t)=>`<button class="${homeTab===id?"on":""}" ${homeTab===id?'aria-current="page"':""} onclick="setHomeTab('${id}')">${t}</button>`;
+  return b("camas","🛏 Camas")+b("resumen","📋 Resumen")+b("pend",`✅ Pendientes${n?` (${n})`:""}`);
+}
+function setHomeTab(t){ homeTab=t; renderHome(); paintSync(); window.scrollTo(0,0); }
+function bedHead(b,p){
+  const d=daysSince(p.fechaIngreso);
+  return `<button class="bed-link" onclick="pushPatient('${esc(b)}','resumen')"><span class="num">Cama ${esc(b)}</span>
+    <span class="name">${esc(p.nombre||"(sin nombre)")}${hasText(p.edad)?`<span> · ${esc(p.edad)}${/^\s*\d+\s*$/.test(p.edad)?" años":""}</span>`:""}</span>
+    <span class="day">${d!=null?`Día ${d} hosp.`:""} ›</span></button>`;
+}
+const LAB_AB={gb:"GB",neu:"Neu%",hb:"Hb",hto:"Hto",plq:"Plaq",glu:"Glu",cr:"Cr",bt:"BT",bd:"BD",ast:"AST",alt:"ALT",fa:"FA",alb:"Alb",amil:"Amil",lip:"Lip",fib:"Fib",lact:"Lact"};
+function lastLabs(p){ // la toma más reciente con resultados; si falta alguna fecha, vale el orden Ingreso → tomas → Actual
+  let best=null;
+  labCols(p).forEach(c=>{
+    const v=LABS.filter(([k])=>hasText(c.g(k))).map(([k,l])=>[LAB_AB[k]||l, c.g(k)]);
+    (p.labsExtra||[]).forEach(x=>{ if(hasText(x.n)&&hasText(c.gx(x))) v.push([x.n,c.gx(x)]); });
+    const otros=c.t==="Ingreso"?p.labsOtrosIng:c.t==="Actual"?p.labsOtrosAct:"";
+    if(!v.length && !hasText(otros)) return;
+    if(!best || !best.f || !c.f || c.f>=best.f) best={f:c.f, v, otros};
+  });
+  return best;
+}
+function quickHTML(){
+  const occ=occupiedBeds();
+  if(!occ.length) return `<p class="empty-note">Todavía no hay pacientes ingresados.</p>`;
+  return `<div class="stats"><span class="chip">${occ.length} paciente${occ.length>1?"s":""}</span><span class="chip">${new Date().toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}</span></div>`
+  + occ.map(b=>{ const p=S.patients[b];
+    const at=(p.atb||[]).filter(a=>hasText(a.nombre));
+    const atb=at.filter(a=>!a.susp).map(a=>{ const n=atbDay(a.inicio); return `<div>${esc(a.nombre)} · <b>${n==null?"sin fecha de inicio":n<1?"inicia "+fmtDate(a.inicio):"día "+n}</b></div>`; }).join("")
+      + at.filter(a=>a.susp).map(a=>`<div class="off">${esc(a.nombre)} · ${esc(atbSuspTxt(a))}</div>`).join("");
+    const L=lastLabs(p); let lab=`<span class="off">Sin laboratorios</span>`;
+    if(L){ const n=L.f?daysSince(L.f):null;
+      lab=`<div><b>${L.f?fmtDate(L.f):"Sin fecha"}</b>${n!=null&&n>=0?` <span class="off">(${n===0?"hoy":n===1?"ayer":"hace "+n+" días"})</span>`:""}</div><div>${L.v.map(([l,v])=>`<span class="lv"><span class="off">${esc(l)}</span> <b class="lb">${esc(v)}</b></span>`).join("")}</div>${hasText(L.otros)?`<div>${esc(L.otros)}</div>`:""}`; }
+    const ic=p.icActual||p.icIngreso;
+    return `<div class="bed-row">${bedHead(b,p)}
+      <div class="q-line"><span class="k">IC</span><div>${hasText(ic)?esc(ic):'<span class="off">—</span>'}</div></div>
+      <div class="q-line"><span class="k">ATB</span><div>${atb||'<span class="off">Sin antibiótico</span>'}</div></div>
+      <div class="q-line"><span class="k">Labs</span><div>${lab}</div></div></div>`;
+  }).join("");
+}
+const pendDraft={}; // lo escrito sin agregar todavía, para que no se pierda si la pantalla se refresca
+const pendOpenSet=new Set();
+function pendBoardHTML(){
+  const occ=occupiedBeds();
+  if(!occ.length) return `<p class="empty-note">Todavía no hay pacientes ingresados. Al ingresar a alguien, aquí aparece su cama para anotar pendientes.</p>`;
+  return occ.map(b=>`<div class="bed-row" id="pb-${esc(S.patients[b].id)}">${pendCardHTML(b,S.patients[b])}</div>`).join("");
+}
+function pendCardHTML(b,p){
+  const id=esc(p.id);
+  return bedHead(b,p)+pendHTML(p,true)
+    +`<form class="pend-add" onsubmit="event.preventDefault();quickPend('${id}')"><input id="pa-${id}" placeholder="Nuevo pendiente…" aria-label="Nuevo pendiente, cama ${esc(b)}" enterkeyhint="done" autocomplete="off" value="${esc(pendDraft[p.id]||"")}" oninput="pendDraft['${id}']=this.value"><button aria-label="Agregar pendiente">+</button></form>`;
+}
+function quickPend(pid){
+  const p=pendP(pid), t=(pendDraft[pid]||"").trim(); if(!p||!t) return;
+  p.pend.push(newPend(t)); delete pendDraft[pid]; save(); refreshPend(pid); $("#pa-"+CSS.escape(pid))?.focus();
+}
+
 /* ============ Ficha del paciente ============ */
 function occupiedBeds(){ return S.beds.filter(b=>S.patients[b]); }
 function cur(){ return S.patients[view.bed]; }
@@ -517,7 +618,7 @@ function renderPatient(){
     <button class="ibtn" onclick="openPatientMenu()" aria-label="Opciones">⋯</button>`;
   const occ = occupiedBeds(), i = occ.indexOf(b);
   const prev = occ[i-1], next = occ[i+1];
-  const nav = $("#bottomnav"); nav.classList.remove("hidden");
+  const nav = $("#bottomnav"); nav.className="bottomnav";
   nav.innerHTML = `
     <button ${prev?"":"disabled"} onclick="switchBed('${esc(prev||"")}')">‹ ${prev?"Cama "+esc(prev):""}</button>
     <button ${next?"":"disabled"} onclick="switchBed('${esc(next||"")}')">${next?"Cama "+esc(next):""} ›</button>`;
@@ -657,10 +758,11 @@ function summaryHTML(b,p){
   tx += `<p style="margin-top:6px"><span class="k">Otros medicamentos:</span> ${meds.length?"":'<span class="empty-note">—</span>'}</p>` + meds.map(m=>`<p>• ${esc(m.n)}</p>`).join("");
   h += sec("Tratamiento", tx);
 
-  const pend=(p.pend||[]).filter(x=>hasText(x.t));
+  const pend=pendOpen(p), hechos=pendDone(p);
   let pl = hasText(p.plan)?`<p>${esc(p.plan)}</p>`:"";
-  if(pend.length) pl += `<div class="pend-sum">${pend.map(x=>`<p>${x.done?"✅":"⬜"} ${esc(x.t)}${x.done&&x.at?` <span class="k">(${fmtStamp(x.at)})</span>`:""}</p>`).join("")}</div>`;
+  if(pend.length) pl += `<div class="pend-sum">${pend.map(x=>`<p>⬜ ${esc(x.t)}${x.fecha?` <span class="k">(${fmtDate(x.fecha)})</span>`:""}</p>`).join("")}</div>`;
   h += sec("Plan y pendientes", pl || `<p class="empty-note">—</p>`);
+  if(hechos.length) h += sec("Historial de pendientes realizados", `<div class="pend-sum">${hechos.map(x=>`<p>✅ ${esc(x.t)} <span class="k">— ${[x.fecha?"puesto "+fmtDate(x.fecha):"", x.at?"hecho "+fmtStamp(x.at):""].filter(Boolean).join(" · ")}</span></p>`).join("")}</div>`);
   const ops=(p.ops||[]).filter(o=>hasText(o.cx)||hasText(o.det));
   if(ops.length) h += sec("Récord operatorio", ops.map(o=>{ const d=daysSince(o.fecha);
     return `<div class="op-sum"><p><b>${esc(o.cx||"Cirugía")}</b>${o.fecha?` <span class="k">— ${fmtDateLong(o.fecha)}</span>`:""}${d!=null&&d>=0?` <span class="pop">Día ${d} POP</span>`:""}</p>${hasText(o.det)?`<p>${esc(o.det)}</p>`:""}</div>`; }).join(""));
@@ -758,7 +860,7 @@ function editHTML(p){
      <div class="field" style="margin-top:14px"><label>Otros medicamentos</label></div><div id="medList">${medHTML(p)}</div><button class="addbtn" onclick="addMed()">+ Agregar medicamento</button>`) +
   card("s-plan","✅ Plan y pendientes",
     F("plan","Plan",{type:"area"}) +
-    `<div class="field"><label>Pendientes (márcalos al hacerlos y se guarda la hora)</label></div><div id="pendList">${pendHTML(p)}</div><button class="addbtn" onclick="addPend()">+ Agregar pendiente</button>`) +
+    `<div class="field"><label>Pendientes (al marcarlos pasan al historial con la hora)</label></div><div id="pendList">${pendHTML(p)}</div><button class="addbtn" onclick="addPend()">+ Agregar pendiente</button>`) +
   card("s-op","🔪 Récord operatorio", `<div id="opList">${opHTML(p)}</div><button class="addbtn" onclick="addOp()">+ Agregar cirugía</button>`, (p.ops||[]).length>0) +
   card("s-img","📷 Imágenes", `<div id="imgList">${thumbsHTML(p,true)}</div><label for="imgPicker" class="bigbtn" onclick="resetPicker('imgPicker')">📷 Adjuntar imagen</label>
     <div class="hint" style="margin-top:6px">Toma una foto o elígela de tu galería (heridas, resultados, estudios).</div>`);
@@ -791,17 +893,33 @@ function solHTML(p){
 function addSol(){ const p=cur(); p.soluciones=p.soluciones||[]; p.soluciones.push({s:"",v:""}); save(); $("#solList").innerHTML=solHTML(p); const ins=document.querySelectorAll("#solList .sol-row input:first-child"); ins[ins.length-1]?.focus(); }
 function updSol(i,k,v){ cur().soluciones[i][k]=v; save(); }
 function delSol(i){ if(!confirm("¿Quitar esta solución?")) return; cur().soluciones.splice(i,1); save(); $("#solList").innerHTML=solHTML(cur()); }
-function pendHTML(p){
-  return (p.pend||[]).map((x,i)=>`<div class="pend-row ${x.done?"done":""}">
-    <input type="checkbox" ${x.done?"checked":""} onchange="togglePend(${i},this.checked)" aria-label="Hecho">
-    <div class="pend-main"><input placeholder="Ej.: USG abdominal, interconsulta…" value="${esc(x.t||"")}" oninput="updPend(${i},this.value)">
-      ${x.done&&x.at?`<div class="pend-at">✓ Hecho: ${fmtStamp(x.at)}</div>`:""}</div>
-    <button class="del" onclick="delPend(${i})" aria-label="Quitar">✕</button></div>`).join("");
+function pendList(p){ return (p.pend||[]).filter(x=>!x.del); }
+function pendOpen(p){ return pendList(p).filter(x=>!x.done&&hasText(x.t)); }
+function pendDone(p){ return pendList(p).filter(x=>x.done&&hasText(x.t)).sort((a,b)=>(b.at||0)-(a.at||0)); }
+function pendP(pid){ return allPatients().find(p=>p.id===pid); }
+function newPend(t){ const n=Date.now(); return {id:uid(), t, fecha:isoToday(), done:false, at:null, c:n, u:n, del:false}; }
+function pendAgo(f){ const n=daysSince(f); if(n==null) return ""; return n===0?"hoy":n===1?`<span class="late">ayer</span>`:n>1?`<span class="late">hace ${n} días</span>`:n===-1?"mañana":`en ${-n} días`; }
+function pendHTML(p, board){
+  const row=x=>{ const a=`'${esc(p.id)}','${esc(x.id)}'`; return `<div class="pend-row ${x.done?"done":""}" data-pend="${esc(x.id)}">
+    <input type="checkbox" ${x.done?"checked":""} onchange="togglePend(${a},this.checked)" aria-label="Hecho">
+    <div class="pend-main"><textarea rows="1" placeholder="Ej.: USG abdominal, interconsulta…" aria-label="Pendiente" oninput="autosize(this);updPend(${a},'t',this.value)">${esc(x.t)}</textarea>
+      <div class="pend-date"><span>📅</span><input type="date" value="${esc(x.fecha)}" aria-label="Fecha del pendiente" onchange="updPend(${a},'fecha',this.value);refreshPend('${esc(p.id)}')">${x.done?(x.at?`<span class="ok">✓ Hecho ${fmtStamp(x.at)}</span>`:""):pendAgo(x.fecha)}</div></div>
+    <button class="del" onclick="delPend(${a})" aria-label="Quitar">✕</button></div>`; };
+  const open=pendList(p).filter(x=>!x.done&&(!board||hasText(x.t))), done=pendList(p).filter(x=>x.done).sort((a,b)=>(b.at||0)-(a.at||0));
+  return open.map(row).join("")+(done.length?`<details class="pend-done" ${pendOpenSet.has(p.id)?"open":""} ontoggle="pendOpenSet[this.open?'add':'delete']('${esc(p.id)}');this.querySelectorAll('textarea').forEach(autosize)"><summary>✓ Historial: ${done.length} hecho${done.length>1?"s":""}</summary>${done.map(row).join("")}</details>`:"");
 }
-function addPend(){ const p=cur(); p.pend=p.pend||[]; p.pend.push({t:"",done:false,at:null}); save(); $("#pendList").innerHTML=pendHTML(p); const ins=document.querySelectorAll("#pendList .pend-main input"); ins[ins.length-1]?.focus(); }
-function updPend(i,v){ cur().pend[i].t=v; save(); }
-function togglePend(i,on){ const x=cur().pend[i]; x.done=on; x.at=on?Date.now():null; save(); $("#pendList").innerHTML=pendHTML(cur()); }
-function delPend(i){ if(!confirm("¿Quitar este pendiente?")) return; cur().pend.splice(i,1); save(); $("#pendList").innerHTML=pendHTML(cur()); }
+function refreshPend(pid){
+  const p=pendP(pid); if(!p) return;
+  let el=null;
+  if(view.name==="patient"){ if(cur()&&cur().id===pid){ el=$("#pendList"); if(el) el.innerHTML=pendHTML(p); } }
+  else { const b=findBedById(pid); el=document.getElementById("pb-"+pid); if(el&&b) el.innerHTML=pendCardHTML(b,p); $("#bottomnav").innerHTML=homeNavHTML(); }
+  if(el) el.querySelectorAll("textarea").forEach(autosize);
+}
+function addPend(){ const p=cur(), x=newPend(""); p.pend.push(x); save(); refreshPend(p.id); $(`[data-pend="${x.id}"] textarea`)?.focus(); }
+function getPend(pid,id){ const p=pendP(pid); return p&&p.pend.find(x=>x.id===id); }
+function updPend(pid,id,k,v){ const x=getPend(pid,id); if(!x) return; x[k]=v; x.u=Date.now(); save(); }
+function togglePend(pid,id,on){ const x=getPend(pid,id); if(!x) return; x.done=on; x.at=on?Date.now():null; x.u=Date.now(); save(); refreshPend(pid); toast(on?"Hecho ✓ Queda en el historial":"Vuelve a estar pendiente"); }
+function delPend(pid,id){ const x=getPend(pid,id); if(!x) return; if(hasText(x.t)&&!confirm("¿Quitar este pendiente? No quedará en el historial.")) return; x.del=true; x.t=""; x.u=Date.now(); save(); refreshPend(pid); }
 function xlabHTML(p){
   const xs=p.labsExtra||[];
   if(!xs.length) return `<p class="hint" style="margin:0 0 8px">Ej.: Gasometría, Troponina, Ferritina, Hemocultivo…</p>`;
@@ -991,7 +1109,7 @@ function reportModel(b,p){
   const atbs=(p.atb||[]).filter(a=>hasText(a.nombre)&&!a.susp).map(a=>{const n=atbDay(a.inicio); return a.nombre+(a.inicio?` — inicio ${fmtDateLong(a.inicio)}`:"")+(n?` — día ${n}`:"");});
   const atbS=(p.atb||[]).filter(a=>hasText(a.nombre)&&a.susp).map(a=>a.nombre+(a.inicio?` — inicio ${fmtDateLong(a.inicio)}`:"")+" — "+atbSuspTxt(a));
   S2.push({t:"Tratamiento", rows:[["Dieta",p.dieta],["Soluciones",sols.join("; ")],["Antibióticos",atbs.join("; ")],["Antibióticos suspendidos",atbS.join("; ")],["Otros medicamentos",(p.meds||[]).filter(m=>hasText(m.n)).map(m=>m.n).join("; ")]]});
-  const pend=(p.pend||[]).filter(x=>hasText(x.t)).map(x=>(x.done?"[hecho] ":"[pendiente] ")+x.t+(x.done&&x.at?" ("+fmtStamp(x.at)+")":""));
+  const pend=[...pendOpen(p),...pendDone(p)].map(x=>(x.done?"[hecho] ":"[pendiente] ")+x.t+(x.fecha?" — puesto "+fmtDate(x.fecha):"")+(x.done&&x.at?" ("+fmtStamp(x.at)+")":""));
   S2.push({t:"Plan y pendientes", rows:[["Plan",p.plan], ...pend.map(x=>[null,x])]});
   (p.ops||[]).filter(o=>hasText(o.cx)||hasText(o.det)).forEach((o,i,a)=>{ const d=daysSince(o.fecha);
     S2.push({t:"Récord operatorio"+(a.length>1?` (${i+1})`:""), rows:[["Fecha",o.fecha?fmtDateLong(o.fecha)+(d!=null&&d>=0?` (día ${d} POP)`:""):""],["Cirugía",o.cx],["Hallazgos y detalles",o.det]]}); });
@@ -1765,6 +1883,7 @@ function mergeP(l, r){
     if(META.has(k)) return;
     // con marcas por apartado, lo no marcado es "antiguo" (0); sin marcas (versión vieja), cuenta la fecha de la ficha
     const tl = l._ft ? (lf[k]??0) : lu, tr = r._ft ? (rf[k]??0) : ru;
+    if(k==="pend"){ const lw=tl>tr; out.pend=lw?mergePend(l.pend,r.pend):mergePend(r.pend,l.pend); ft.pend=Math.max(tl,tr); return; }
     if(!(k in r) || (k in l && tl>tr)){ out[k]=l[k]; ft[k]=tl; } else { out[k]=r[k]; ft[k]=tr; }
   });
   // imágenes: se juntan las de ambos lados (menos las borradas)
@@ -1853,8 +1972,8 @@ function refreshAfterSync(){
   const a=document.activeElement;
   const typing = a && /INPUT|TEXTAREA/.test(a.tagName) && $("#app").contains(a);
   if($("#modal").innerHTML || $("#viewerHost").innerHTML || !$("#report").classList.contains("hidden")) return;
-  if(view.name==="patient" && view.tab==="editar" && typing){ needRender=true; return; }
-  render();
+  if(typing){ needRender=true; return; }
+  const y=window.scrollY; render(); window.scrollTo(0,y);
 }
 let needRender=false;
 document.addEventListener("focusout", ()=>{ if(!needRender) return; setTimeout(()=>{ const a=document.activeElement; if(needRender && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))){ needRender=false; const y=window.scrollY; render(); window.scrollTo(0,y); } }, 300); });
