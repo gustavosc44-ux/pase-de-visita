@@ -213,20 +213,7 @@ table.calc{width:100%;border-collapse:collapse;font-size:14px}
 table.calc td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 table.calc td:first-child{color:var(--muted);width:42%}
 .sol-row{display:grid;grid-template-columns:1.2fr 1fr 40px;gap:6px;align-items:center;margin-bottom:6px}
-.pend-row{display:grid;grid-template-columns:30px 1fr 40px;gap:6px;align-items:start;margin-bottom:6px}
-.pend-row input[type=checkbox]{width:24px;height:24px;margin-top:10px;accent-color:var(--accent)}
-.pend-row.done .pend-main textarea{text-decoration:line-through;color:var(--muted)}
-.pend-main textarea{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px;font-size:16px;line-height:1.35;width:100%;min-width:0;min-height:42px;resize:none;overflow:hidden;display:block}
-.pend-main textarea:focus,.pend-add input:focus{outline:2px solid var(--accent);outline-offset:-1px;background:var(--surface)}
-.pend-date{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
-.pend-date input[type=date]{width:136px;min-height:32px;padding:4px 8px;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px}
-.pend-date .late{color:var(--warn);font-weight:650}
-.pend-date .ok{color:var(--accent);font-weight:650}
-.pend-add{display:grid;grid-template-columns:1fr 46px;gap:6px}
-.pend-add input{border:1px dashed var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px;font-size:16px;width:100%;min-width:0}
-.pend-add button{border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:22px;font-weight:700}
-.pend-done{margin:2px 0 8px}
-.pend-done > summary{font-size:13px;font-weight:650;color:var(--muted);padding:8px 2px;cursor:pointer}
+.pend-sum p{margin:3px 0}
 /* pestañas de la pantalla principal */
 .bottomnav button.on{background:var(--accent-soft);color:var(--accent)}
 .bottomnav.home button{padding:0 4px;font-size:14.5px;white-space:nowrap}
@@ -241,8 +228,26 @@ table.calc td:first-child{color:var(--muted);width:42%}
 .q-line .off{color:var(--muted)}
 .q-line b.lb{font-weight:650}
 .q-line .lv{display:inline-block;margin-right:10px}
-.pend-at{font-size:12px;color:var(--accent);margin:3px 2px 0}
-.pend-sum p{margin:3px 0}
+/* pendientes: lista con círculos, como Notas */
+.pend-row{display:flex;align-items:flex-start;gap:2px}
+.pend-c{flex:none;width:40px;height:40px;margin-left:-8px;border:0;background:transparent;padding:8px;display:block}
+.pend-c i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid var(--muted);border-radius:50%;font:700 15px/1 -apple-system,system-ui,sans-serif;color:transparent}
+.pend-row.done .pend-c i{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.pend-row.new .pend-c i{border-style:dashed;opacity:.55}
+.pend-main{flex:1;min-width:0;border-bottom:1px solid var(--line);padding-bottom:2px}
+.pend-main textarea{display:block;width:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:17px;line-height:1.35;min-height:38px;padding:8px 0 6px;resize:none;overflow:hidden;border-radius:0}
+.pend-row.done textarea{color:var(--muted);text-decoration:line-through}
+.pend-at{font-size:12px;color:var(--accent);margin:-4px 0 5px}
+.pend-day{flex:none;position:relative;display:flex;align-items:center;height:40px;padding:0 2px 0 8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.pend-day.late{color:var(--warn);font-weight:650}
+.pend-day input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;border:0;padding:0;margin:0;font-size:16px;cursor:pointer}
+.pend-day:focus-within{outline:2px solid var(--accent);outline-offset:-4px;border-radius:8px}
+.pend-x{flex:none;width:34px;height:40px;border:0;background:transparent;color:var(--danger);display:none}
+.pend-row:focus-within .pend-x{display:block}
+.pend-row.new .pend-day,.pend-row.new .pend-x{display:none}
+.pend-rows .pend-row:last-child .pend-main{border-bottom:0}
+.pend-done{margin:4px 0 0}
+.pend-done > summary{font-size:13px;font-weight:650;color:var(--muted);padding:8px 2px;cursor:pointer}
 .med-row{display:grid;grid-template-columns:1fr 40px;gap:6px;align-items:center;margin-bottom:6px}
 .med-row input,.sol-row input,.op-box input,.op-box textarea{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px;font-size:16px;width:100%;min-width:0}
 .med-row input:focus,.sol-row input:focus,.atb-row input:focus{outline:2px solid var(--accent);outline-offset:-1px;background:var(--surface)}
@@ -300,7 +305,7 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "11 · 14 dic";
+const APP_VERSION = "12 · 14 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
@@ -329,13 +334,14 @@ function migrateP(p){ // v7: signos vitales ingreso/actual, linfocitos → otros
 /* Pendientes: cada uno lleva su id y la hora de su último cambio, para que dos personas puedan editar a la vez
    pendientes distintos de la misma cama. "del" = quitado (se conserva la marca para que no reaparezca al sincronizar).
    A los de versiones viejas se les da un id por su posición: sale igual en todos los dispositivos. */
-function normPend(x,i){ return {id:x.id||"L"+String(i).padStart(3,"0"), t:x.t||"", fecha:x.fecha||"", done:!!x.done, at:x.at||null, c:x.c||0, u:x.u||0, del:!!x.del}; }
+function normPend(x,i){ return {id:x.id||"L"+String(i).padStart(3,"0"), t:x.t||"", fecha:x.fecha||"", done:!!x.done, at:x.at||null, c:x.c||+(/^L(\d+)$/.exec(x.id||"L"+i)||[])[1]||0, u:x.u||0, del:!!x.del}; }
 function mergePend(win, lose){
   const m=new Map();
   (win||[]).forEach((x,i)=>{ const n=normPend(x,i); m.set(n.id,n); });
   (lose||[]).forEach((x,i)=>{ const n=normPend(x,i), o=m.get(n.id); if(!o || n.u>o.u) m.set(n.id,n); });
-  return [...m.values()].sort((a,b)=>a.c-b.c||(a.id<b.id?-1:a.id>b.id?1:0));
+  return [...m.values()].sort(pendCmp);
 }
+function pendCmp(a,b){ return a.c-b.c||(a.id<b.id?-1:a.id>b.id?1:0); }
 function migrate(){
   if(!S.iso) S.iso=["7A"]; if(!S.altas) S.altas=[]; if(!S.tomb) S.tomb={};
   Object.values(S.patients).forEach(p=>{ if(!p.id) p.id=uid(); if(!p.imgs) p.imgs=[]; if(!p.labsExtra) p.labsExtra=[]; });
@@ -588,7 +594,6 @@ function quickHTML(){
       <div class="q-line"><span class="k">Labs</span><div>${lab}</div></div></div>`;
   }).join("");
 }
-const pendDraft={}; // lo escrito sin agregar todavía, para que no se pierda si la pantalla se refresca
 const pendOpenSet=new Set();
 function pendBoardHTML(){
   const occ=occupiedBeds();
@@ -596,13 +601,7 @@ function pendBoardHTML(){
   return occ.map(b=>`<div class="bed-row" id="pb-${esc(S.patients[b].id)}">${pendCardHTML(b,S.patients[b])}</div>`).join("");
 }
 function pendCardHTML(b,p){
-  const id=esc(p.id);
-  return bedHead(b,p)+pendHTML(p,true)
-    +`<form class="pend-add" onsubmit="event.preventDefault();quickPend('${id}')"><input id="pa-${id}" placeholder="Nuevo pendiente…" aria-label="Nuevo pendiente, cama ${esc(b)}" enterkeyhint="done" autocomplete="off" value="${esc(pendDraft[p.id]||"")}" oninput="pendDraft['${id}']=this.value"><button aria-label="Agregar pendiente">+</button></form>`;
-}
-function quickPend(pid){
-  const p=pendP(pid), t=(pendDraft[pid]||"").trim(); if(!p||!t) return;
-  p.pend.push(newPend(t)); delete pendDraft[pid]; save(); refreshPend(pid); $("#pa-"+CSS.escape(pid))?.focus();
+  return bedHead(b,p)+pendHTML(p);
 }
 
 /* ============ Ficha del paciente ============ */
@@ -860,7 +859,7 @@ function editHTML(p){
      <div class="field" style="margin-top:14px"><label>Otros medicamentos</label></div><div id="medList">${medHTML(p)}</div><button class="addbtn" onclick="addMed()">+ Agregar medicamento</button>`) +
   card("s-plan","✅ Plan y pendientes",
     F("plan","Plan",{type:"area"}) +
-    `<div class="field"><label>Pendientes (al marcarlos pasan al historial con la hora)</label></div><div id="pendList">${pendHTML(p)}</div><button class="addbtn" onclick="addPend()">+ Agregar pendiente</button>`) +
+    `<div class="field"><label>Pendientes (Enter para el siguiente; toca el círculo al hacerlo)</label></div><div id="pendList">${pendHTML(p)}</div>`) +
   card("s-op","🔪 Récord operatorio", `<div id="opList">${opHTML(p)}</div><button class="addbtn" onclick="addOp()">+ Agregar cirugía</button>`, (p.ops||[]).length>0) +
   card("s-img","📷 Imágenes", `<div id="imgList">${thumbsHTML(p,true)}</div><label for="imgPicker" class="bigbtn" onclick="resetPicker('imgPicker')">📷 Adjuntar imagen</label>
     <div class="hint" style="margin-top:6px">Toma una foto o elígela de tu galería (heridas, resultados, estudios).</div>`);
@@ -893,33 +892,107 @@ function solHTML(p){
 function addSol(){ const p=cur(); p.soluciones=p.soluciones||[]; p.soluciones.push({s:"",v:""}); save(); $("#solList").innerHTML=solHTML(p); const ins=document.querySelectorAll("#solList .sol-row input:first-child"); ins[ins.length-1]?.focus(); }
 function updSol(i,k,v){ cur().soluciones[i][k]=v; save(); }
 function delSol(i){ if(!confirm("¿Quitar esta solución?")) return; cur().soluciones.splice(i,1); save(); $("#solList").innerHTML=solHTML(cur()); }
-function pendList(p){ return (p.pend||[]).filter(x=>!x.del); }
+function pendList(p){ return (p.pend||[]).filter(x=>!x.del).sort(pendCmp); }
 function pendOpen(p){ return pendList(p).filter(x=>!x.done&&hasText(x.t)); }
 function pendDone(p){ return pendList(p).filter(x=>x.done&&hasText(x.t)).sort((a,b)=>(b.at||0)-(a.at||0)); }
 function pendP(pid){ return allPatients().find(p=>p.id===pid); }
-function newPend(t){ const n=Date.now(); return {id:uid(), t, fecha:isoToday(), done:false, at:null, c:n, u:n, del:false}; }
-function pendAgo(f){ const n=daysSince(f); if(n==null) return ""; return n===0?"hoy":n===1?`<span class="late">ayer</span>`:n>1?`<span class="late">hace ${n} días</span>`:n===-1?"mañana":`en ${-n} días`; }
-function pendHTML(p, board){
-  const row=x=>{ const a=`'${esc(p.id)}','${esc(x.id)}'`; return `<div class="pend-row ${x.done?"done":""}" data-pend="${esc(x.id)}">
-    <input type="checkbox" ${x.done?"checked":""} onchange="togglePend(${a},this.checked)" aria-label="Hecho">
-    <div class="pend-main"><textarea rows="1" placeholder="Ej.: USG abdominal, interconsulta…" aria-label="Pendiente" oninput="autosize(this);updPend(${a},'t',this.value)">${esc(x.t)}</textarea>
-      <div class="pend-date"><span>📅</span><input type="date" value="${esc(x.fecha)}" aria-label="Fecha del pendiente" onchange="updPend(${a},'fecha',this.value);refreshPend('${esc(p.id)}')">${x.done?(x.at?`<span class="ok">✓ Hecho ${fmtStamp(x.at)}</span>`:""):pendAgo(x.fecha)}</div></div>
-    <button class="del" onclick="delPend(${a})" aria-label="Quitar">✕</button></div>`; };
-  const open=pendList(p).filter(x=>!x.done&&(!board||hasText(x.t))), done=pendList(p).filter(x=>x.done).sort((a,b)=>(b.at||0)-(a.at||0));
-  return open.map(row).join("")+(done.length?`<details class="pend-done" ${pendOpenSet.has(p.id)?"open":""} ontoggle="pendOpenSet[this.open?'add':'delete']('${esc(p.id)}');this.querySelectorAll('textarea').forEach(autosize)"><summary>✓ Historial: ${done.length} hecho${done.length>1?"s":""}</summary>${done.map(row).join("")}</details>`:"");
+/* Lista de pendientes estilo Notas. Siempre hay un círculo vacío al final; una fila sin data-pend todavía no existe
+   en la ficha: se crea al escribir. No se vuelve a pintar la lista mientras se escribe (así no se cierra el teclado). */
+function pendDayTxt(f){
+  const n=daysSince(f); if(n==null) return "📅";
+  return n===0?"hoy":n===1?"ayer":n===-1?"mañana":n>1?`${fmtDate(f)} · ${n} d`:fmtDate(f);
+}
+function pendRow(x){
+  const late=x&&!x.done&&daysSince(x.fecha)>0;
+  return `<div class="pend-row ${x?(x.done?"done":""):"new"}" ${x?`data-pend="${esc(x.id)}"`:""}>
+    <button type="button" class="pend-c" role="checkbox" aria-checked="${!!(x&&x.done)}" aria-label="Hecho"><i>✓</i></button>
+    <div class="pend-main"><textarea rows="1" enterkeyhint="enter" placeholder="${x?"":"Escribe un pendiente…"}" aria-label="Pendiente">${x?esc(x.t):""}</textarea>${x&&x.done&&x.at?`<div class="pend-at">Hecho ${fmtStamp(x.at)}</div>`:""}</div>
+    <label class="pend-day ${late?"late":""}"><span>${x?pendDayTxt(x.fecha):""}</span><input type="date" aria-label="Fecha del pendiente" value="${x?esc(x.fecha):""}"></label>
+    <button type="button" class="pend-x" aria-label="Quitar">✕</button></div>`;
+}
+function pendHTML(p){
+  // lo hecho hoy se queda a la vista, tachado; lo de días anteriores pasa al historial
+  const t0=+today0(), all=pendList(p).filter(x=>hasText(x.t)), old=x=>x.done&&(x.at||0)<t0;
+  const hist=all.filter(old).sort((a,b)=>(b.at||0)-(a.at||0));
+  return `<div class="pend-list" data-pid="${esc(p.id)}"><div class="pend-rows">${all.filter(x=>!old(x)).map(pendRow).join("")}${pendRow(null)}</div>`
+    +(hist.length?`<details class="pend-done" ${pendOpenSet.has(p.id)?"open":""} ontoggle="pendOpenSet[this.open?'add':'delete']('${esc(p.id)}');this.querySelectorAll('textarea').forEach(autosize)"><summary>✓ Historial: ${hist.length} hecho${hist.length>1?"s":""} antes de hoy</summary>${hist.map(pendRow).join("")}</details>`:"")+`</div>`;
 }
 function refreshPend(pid){
   const p=pendP(pid); if(!p) return;
   let el=null;
   if(view.name==="patient"){ if(cur()&&cur().id===pid){ el=$("#pendList"); if(el) el.innerHTML=pendHTML(p); } }
-  else { const b=findBedById(pid); el=document.getElementById("pb-"+pid); if(el&&b) el.innerHTML=pendCardHTML(b,p); $("#bottomnav").innerHTML=homeNavHTML(); }
+  else { const b=findBedById(pid); el=document.getElementById("pb-"+pid); if(el&&b) el.innerHTML=pendCardHTML(b,p); }
   if(el) el.querySelectorAll("textarea").forEach(autosize);
+  pendNav();
 }
-function addPend(){ const p=cur(), x=newPend(""); p.pend.push(x); save(); refreshPend(p.id); $(`[data-pend="${x.id}"] textarea`)?.focus(); }
+function pendNav(){ if(view.name==="home") $("#bottomnav").innerHTML=homeNavHTML(); }
 function getPend(pid,id){ const p=pendP(pid); return p&&p.pend.find(x=>x.id===id); }
-function updPend(pid,id,k,v){ const x=getPend(pid,id); if(!x) return; x[k]=v; x.u=Date.now(); save(); }
-function togglePend(pid,id,on){ const x=getPend(pid,id); if(!x) return; x.done=on; x.at=on?Date.now():null; x.u=Date.now(); save(); refreshPend(pid); toast(on?"Hecho ✓ Queda en el historial":"Vuelve a estar pendiente"); }
-function delPend(pid,id){ const x=getPend(pid,id); if(!x) return; if(hasText(x.t)&&!confirm("¿Quitar este pendiente? No quedará en el historial.")) return; x.del=true; x.t=""; x.u=Date.now(); save(); refreshPend(pid); }
+function pendCtx(el){ const row=el.closest&&el.closest(".pend-row"), list=row&&row.closest(".pend-list"); return list?{row, pid:list.dataset.pid, x:row.dataset.pend?getPend(list.dataset.pid,row.dataset.pend):null}:null; }
+function pendEl(x){ const d=document.createElement("div"); d.innerHTML=pendRow(x); return d.firstElementChild; }
+function pendCreate(pid,t,prevId){ // lo coloca justo después de prevId
+  const p=pendP(pid); if(!p) return null;
+  const now=Date.now(), cs=pendList(p).map(x=>x.c), pc=prevId?(getPend(pid,prevId)||{}).c:null;
+  const next=pc==null?cs[0]:cs.find(c=>c>pc);
+  const c=next==null?Math.max(now,(pc||0)+1):pc==null?next-1:(pc+next)/2;
+  const x={id:uid(), t, fecha:isoToday(), done:false, at:null, c, u:now, del:false};
+  p.pend.push(x); p.pend.sort(pendCmp); save(); return x;
+}
+function pendReal(row,pid,t){ // la fila vacía se vuelve un pendiente de verdad
+  const prev=row.previousElementSibling, x=pendCreate(pid,t,prev&&prev.dataset.pend); if(!x) return;
+  row.dataset.pend=x.id; row.classList.remove("new"); row.querySelector(".pend-day span").textContent=pendDayTxt(x.fecha); row.querySelector(".pend-day input").value=x.fecha;
+  if(!row.nextElementSibling) row.after(pendEl(null));
+  pendNav();
+}
+function pendFocus(row,atStart){ const t=row.querySelector("textarea"); autosize(t); t.focus(); const n=atStart?0:t.value.length; try{ t.setSelectionRange(n,n); }catch(e){} }
+function pendRemove(x){ x.del=true; x.t=""; x.u=Date.now(); save(); pendNav(); }
+document.addEventListener("input", e=>{
+  if(!e.target.matches(".pend-main textarea")) return;
+  const ta=e.target, k=pendCtx(ta); if(!k) return; const {row,pid}=k;
+  const put=v=>{ if(row.dataset.pend){ const x=getPend(pid,row.dataset.pend); if(x&&!(x.del&&!hasText(v))){ x.t=v; x.del=false; x.u=Date.now(); save(); } } else if(hasText(v)) pendReal(row,pid,v); };
+  if(!ta.value.includes("\n")){ put(ta.value); autosize(ta); return; }
+  // Enter (o una lista pegada): cada renglón es un pendiente
+  const parts=ta.value.split(/\r?\n/), first=parts.shift();
+  if(!hasText(first)){ const rest=parts.filter(hasText).join(" "); ta.value=rest; put(rest); autosize(ta); if(!rest) ta.blur(); return; }
+  ta.value=first; put(first); autosize(ta);
+  const last=parts.pop(); let at=row;
+  const add=t=>{ const x=pendCreate(pid,t.replace(/^\s*[-•*]\s+/,"").trim(),at.dataset.pend); if(!x) return; const r=pendEl(x); at.after(r); autosize(r.querySelector("textarea")); at=r; };
+  parts.filter(hasText).forEach(add);
+  if(hasText(last)){ add(last); pendFocus(at,!parts.length); }
+  else { let nx=at.nextElementSibling; if(!nx||nx.dataset.pend){ nx=pendEl(null); at.after(nx); } pendFocus(nx); }
+  pendNav();
+});
+document.addEventListener("keydown", e=>{ // borrar en un renglón vacío: lo quita y vuelve al anterior
+  if(e.key!=="Backspace" || !e.target.matches(".pend-main textarea") || e.target.value!=="") return;
+  const prev=e.target.closest(".pend-row").previousElementSibling; if(!prev||!prev.matches(".pend-row")) return;
+  e.preventDefault(); pendFocus(prev);
+});
+// que tocar el círculo o la ✕ no cierre el teclado ni esconda la ✕ antes de tiempo
+document.addEventListener("mousedown", e=>{ if(e.target.closest(".pend-c,.pend-x")) e.preventDefault(); });
+document.addEventListener("focusout", e=>{
+  if(!e.target.matches||!e.target.matches(".pend-main textarea")||hasText(e.target.value)) return;
+  const k=pendCtx(e.target); if(!k) return;
+  if(k.x&&!k.x.del) pendRemove(k.x);
+  if(k.row.nextElementSibling || !k.row.classList.contains("new")) setTimeout(()=>k.row.remove(),0);
+});
+document.addEventListener("click", e=>{
+  const c=e.target.closest(".pend-c,.pend-x,.pend-day input"); if(!c) return;
+  const k=pendCtx(c); if(!k) return; const {row,pid,x}=k;
+  if(c.matches("input")){ try{ c.showPicker(); }catch(err){} return; }
+  if(!x){ if(c.matches(".pend-c")) pendFocus(row); return; }
+  if(c.matches(".pend-x")){ if(confirm("¿Quitar este pendiente? No quedará en el historial.")){ pendRemove(x); row.remove(); } return; }
+  x.done=!x.done; x.at=x.done?Date.now():null; x.u=Date.now(); save();
+  if(row.closest(".pend-done")){ refreshPend(pid); return; }
+  row.classList.toggle("done",x.done); c.setAttribute("aria-checked",x.done);
+  row.querySelector(".pend-at")?.remove();
+  if(x.done) row.querySelector(".pend-main").insertAdjacentHTML("beforeend",`<div class="pend-at">Hecho ${fmtStamp(x.at)}</div>`);
+  row.querySelector(".pend-day").classList.toggle("late",!x.done&&daysSince(x.fecha)>0); pendNav();
+});
+document.addEventListener("change", e=>{
+  if(!e.target.matches(".pend-day input")) return;
+  const k=pendCtx(e.target); if(!k||!k.x) return;
+  k.x.fecha=e.target.value; k.x.u=Date.now(); save();
+  const l=k.row.querySelector(".pend-day"); l.querySelector("span").textContent=pendDayTxt(k.x.fecha); l.classList.toggle("late",!k.x.done&&daysSince(k.x.fecha)>0);
+});
 function xlabHTML(p){
   const xs=p.labsExtra||[];
   if(!xs.length) return `<p class="hint" style="margin:0 0 8px">Ej.: Gasometría, Troponina, Ferritina, Hemocultivo…</p>`;
