@@ -13,7 +13,7 @@ const cors = {
 const json = (o: unknown, s = 200) =>
   new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-const LAB_KEYS = ["gb","neu","hb","hto","plq","glu","bun","cr","na","k","cl","ca","mg","p","bt","bd","ast","alt","fa","ggt","alb","amil","lip","tp","tpt","inr","fib","pcr","pct","vsg","lact"];
+const LAB_KEYS = ["gb","neu","hb","hto","plq","glu","bun","cr","na","k","cl","ca","mg","p","bt","bd","bi","ast","alt","fa","ggt","alb","amil","lip","tp","tpt","inr","fib","pcr","pct","vsg","lact"];
 const S = { type: "string" };
 const obj = (props: Record<string, unknown>) =>
   ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
@@ -43,7 +43,7 @@ Reglas:
 - go: números de gestas, partos, cesáreas y abortos; go.fur = fecha de última regla.
 - sv: signos vitales DE INGRESO; pa como "120/80"; temp en °C con punto decimal.
 - peso en kg y talla en cm, solo el número.
-- labs: solo el número, con punto decimal y sin unidades ni separador de miles (ej. GB 15,800 → "15800"; Hb 12,1 → "12.1"; plaquetas 310 mil → "310000"). Claves: gb=glóbulos blancos/leucocitos, neu=neutrófilos %, hb=hemoglobina, hto=hematocrito, plq=plaquetas, glu=glucosa, bun=nitrógeno de urea, cr=creatinina, na, k, cl, ca, mg, p=fósforo, bt/bd=bilirrubina total/directa, ast=TGO, alt=TGP, fa=fosfatasa alcalina, ggt, alb=albúmina, amil=amilasa, lip=lipasa, tp, tpt, inr, fib=fibrinógeno, pcr=proteína C reactiva, pct=procalcitonina, vsg, lact=lactato. Otros laboratorios van en labsExtra (n = nombre, v = valor con unidad si la tiene). labsFecha = fecha en que se tomaron, si aparece.
+- labs: solo el número, con punto decimal y sin unidades ni separador de miles (ej. GB 15,800 → "15800"; Hb 12,1 → "12.1"; plaquetas 310 mil → "310000"). Claves: gb=glóbulos blancos/leucocitos, neu=neutrófilos %, hb=hemoglobina, hto=hematocrito, plq=plaquetas, glu=glucosa, bun=nitrógeno de urea, cr=creatinina, na, k, cl, ca, mg, p=fósforo, bt/bd/bi=bilirrubina total/directa/indirecta (solo si viene escrita; no la calcules), ast=TGO, alt=TGP, fa=fosfatasa alcalina, ggt, alb=albúmina, amil=amilasa, lip=lipasa, tp, tpt, inr, fib=fibrinógeno, pcr=proteína C reactiva, pct=procalcitonina, vsg, lact=lactato. Otros laboratorios van en labsExtra (n = nombre, v = valor con unidad si la tiene). labsFecha = fecha en que se tomaron, si aparece.
 - labsOtros: estudios de imagen u otros resultados en texto (USG, TAC, RX…).
 - antibioticos: nombre con dosis y vía; inicio = fecha de inicio si aparece. Otros fármacos (analgésicos, protectores gástricos, etc.) van en medicamentos, uno por elemento. Soluciones IV en soluciones (s = solución, v = velocidad).
 - icIngreso: impresiones clínicas / diagnósticos.

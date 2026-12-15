@@ -305,14 +305,14 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "12 · 14 dic";
+const APP_VERSION = "13 · 14 dic";
 const KEY = "pasevisita.v1";
 const SNAP_KEY = "pasevisita.snapshots";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
 const LAB_GROUPS = [
   ["Hematología",[["gb","Glóbulos blancos"],["neu","Neutrófilos %"],["hb","Hemoglobina"],["hto","Hematocrito"],["plq","Plaquetas"]]],
   ["Química / electrolitos",[["glu","Glucosa"],["bun","BUN"],["cr","Creatinina"],["na","Na"],["k","K"],["cl","Cl"],["ca","Ca"],["mg","Mg"],["p","P"]]],
-  ["Hepático / páncreas",[["bt","Bilirrubina total"],["bd","Bilirrubina directa"],["ast","AST (TGO)"],["alt","ALT (TGP)"],["fa","Fosfatasa alcalina"],["ggt","GGT"],["alb","Albúmina"],["amil","Amilasa"],["lip","Lipasa"]]],
+  ["Hepático / páncreas",[["bt","Bilirrubina total"],["bd","Bilirrubina directa"],["bi","Bilirrubina indirecta"],["ast","AST (TGO)"],["alt","ALT (TGP)"],["fa","Fosfatasa alcalina"],["ggt","GGT"],["alb","Albúmina"],["amil","Amilasa"],["lip","Lipasa"]]],
   ["Coagulación",[["tp","TP"],["tpt","TPT"],["inr","INR"],["fib","Fibrinógeno"]]],
   ["Inflamación / otros",[["pcr","PCR"],["pct","Procalcitonina"],["vsg","VSG"],["lact","Lactato"]]]
 ];
@@ -564,7 +564,7 @@ function bedHead(b,p){
     <span class="name">${esc(p.nombre||"(sin nombre)")}${hasText(p.edad)?`<span> · ${esc(p.edad)}${/^\s*\d+\s*$/.test(p.edad)?" años":""}</span>`:""}</span>
     <span class="day">${d!=null?`Día ${d} hosp.`:""} ›</span></button>`;
 }
-const LAB_AB={gb:"GB",neu:"Neu%",hb:"Hb",hto:"Hto",plq:"Plaq",glu:"Glu",cr:"Cr",bt:"BT",bd:"BD",ast:"AST",alt:"ALT",fa:"FA",alb:"Alb",amil:"Amil",lip:"Lip",fib:"Fib",lact:"Lact"};
+const LAB_AB={gb:"GB",neu:"Neu%",hb:"Hb",hto:"Hto",plq:"Plaq",glu:"Glu",cr:"Cr",bt:"BT",bd:"BD",bi:"BI",ast:"AST",alt:"ALT",fa:"FA",alb:"Alb",amil:"Amil",lip:"Lip",fib:"Fib",lact:"Lact"};
 function lastLabs(p){ // la toma más reciente con resultados; si falta alguna fecha, vale el orden Ingreso → tomas → Actual
   let best=null;
   labCols(p).forEach(c=>{
@@ -1309,8 +1309,9 @@ const OCR_MAP = [
   ["ca",  /(calcio)/, /ionic/],
   ["mg",  /(magnesio)/, null],
   ["p",   /(fosforo)/, null],
-  ["bd",  /(bilirrubina directa|bilirrubina conjugada)/, null],
-  ["bt",  /(bilirrubina total)/, null],
+  ["bi",  /(bilirrubina indirecta|bilirrubina no conjugada|^\W*bi\b)/, null],
+  ["bd",  /(bilirrubina directa|bilirrubina conjugada|^\W*bd\b)/, null],
+  ["bt",  /(bilirrubina total|^\W*bt\b)/, null],
   ["ast", /(\bast\b|\btgo\b|aspartato)/, null],
   ["alt", /(\balt\b|\btgp\b|alanina)/, null],
   ["fa",  /(fosfatasa alcalina)/, null],
