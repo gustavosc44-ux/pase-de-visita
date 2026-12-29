@@ -47,6 +47,35 @@ button:disabled{opacity:.4;cursor:default}
 .bar h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .svcbtn{border:0;background:transparent;padding:2px 8px 4px 0;font-size:13px;font-weight:650;color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* color de cada departamento */
+:root[data-svc=h],.dep-h{--accent:#1d5fbf;--accent-soft:#dbe8fb;--d1:#2f7be0;--d2:#164a99}
+:root[data-svc=p],.dep-p{--accent:#b4430c;--accent-soft:#fde6d8;--d1:#e0702a;--d2:#a33b08}
+:root[data-svc=u],.dep-u{--accent:#6d28d9;--accent-soft:#e9e0fb;--d1:#8b4ff0;--d2:#5419b0}
+:root,.dep-m{--d1:#149a8d;--d2:#0b5a54}
+@media (prefers-color-scheme: dark){
+  :root[data-svc=h]{--accent:#7db5ff;--accent-soft:#16304f} :root[data-svc=p]{--accent:#fdb07a;--accent-soft:#452512} :root[data-svc=u]{--accent:#c3adff;--accent-soft:#2f2152}
+}
+.dep-home{color:var(--accent);background:var(--accent-soft)} .dep-home svg{width:22px;height:22px}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px 18px;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,#17726a,#12324a)}
+.hero-t{font-size:25px;font-weight:800;letter-spacing:-.02em} .hero-s{font-size:15px;opacity:.9;margin-top:2px}
+.hero-c{display:flex;gap:8px;margin-top:14px;position:relative;z-index:1} .hero-c span{background:rgba(255,255,255,.17);border-radius:999px;padding:5px 12px;font-size:13.5px}
+.ecg{position:absolute;right:0;top:10px;width:36%;height:56px;opacity:.35} .ecg path{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.deps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px} @media (min-width:800px){.deps{grid-template-columns:repeat(4,1fr)}}
+.dep{border:0;border-radius:22px;padding:15px 14px 13px;min-height:206px;text-align:left;color:#fff;display:flex;flex-direction:column;background:linear-gradient(150deg,var(--d1),var(--d2));box-shadow:0 8px 20px -10px var(--d2);transition:transform .16s ease,box-shadow .16s ease,opacity .16s}
+.dep:active{transform:scale(.96)} .dep.go{transform:scale(1.04)} @media (hover:hover){.dep:hover:not(.go){transform:translateY(-3px)}}
+.dep:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.dep-ic{width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin-bottom:12px} .dep-ic svg{width:30px;height:30px}
+.dep-n{font-size:17.5px;font-weight:800;line-height:1.15;letter-spacing:-.01em} .dep-sub{font-size:12.5px;margin-top:2px}
+.dep-c{margin-top:auto;padding-top:10px;font-size:13px} .dep-c b{font-size:21px;font-weight:800}
+.dep-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.28);overflow:hidden;margin:5px 0 8px} .dep-bar i{display:block;height:100%;border-radius:6px;background:#fff}
+.dep-st{font-size:12px;line-height:1.3}
+.bed,.bed-link,.ibtn,.bottomnav button,.sheet .opt{transition:transform .12s ease} .bed:active,.ibtn:active,.bottomnav button:active,.sheet .opt:active{transform:scale(.97)}
+@media (prefers-reduced-motion: no-preference){
+  .deps.in .dep{animation:depIn .42s cubic-bezier(.2,.8,.3,1.1) backwards;animation-delay:calc(var(--i)*70ms + 80ms)}
+  .hero.in{animation:depIn .4s ease backwards} .hero.in .ecg path{stroke-dasharray:1;animation:ecg 1.6s ease-out .2s backwards}
+  .sheet{animation:shIn .22s ease-out}
+  @keyframes depIn{from{opacity:0;transform:translateY(18px) scale(.97)}} @keyframes ecg{from{stroke-dashoffset:1}} @keyframes shIn{from{transform:translateY(40px);opacity:.4}}
+}
 .grid-h{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--muted);margin:8px 2px 0}
 .linkbox{background:var(--accent-soft);border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px}
 .linkbox .lb-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -317,7 +346,7 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "16 · 29 dic";
+const APP_VERSION = "17 · 29 dic";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
 const range=(n,pre="")=>Array.from({length:n},(_,i)=>pre+(i+1));
 /* Servicios: cada uno tiene sus propios pacientes, imágenes, sincronización y equipo; nada se mezcla.
@@ -325,10 +354,22 @@ const range=(n,pre="")=>Array.from({length:n},(_,i)=>pre+(i+1));
 const SERVICES={
   m:{n:"Cirugía de Mujeres", beds:DEFAULT_BEDS, iso:["7A"], sexo:"F"},
   h:{n:"Cirugía de Hombres", beds:[...range(20),...range(15,"C")], iso:[], sexo:"M"},
-  p:{n:"Cirugía Pediátrica", beds:range(28), iso:[], sexo:""}
+  p:{n:"Cirugía Pediátrica", beds:range(10), iso:[], sexo:""},
+  u:{n:"UCIA", sub:"Cuidados intensivos", beds:range(20), iso:[], sexo:""}
 };
+/* Página de inicio: orden e iconos (trazos de 24×24) */
+const HOME_ORDER=["h","m","p","u"];
+const SVC_ICON={
+  m:'<circle cx="12" cy="8.5" r="5.5"/><path d="M12 14v8M8.5 18.5h7"/>',
+  h:'<circle cx="10" cy="14" r="6"/><path d="M14.5 9.5 21 3M15.5 3H21v5.5"/>',
+  p:'<path d="M5.2 10.1a3 3 0 1 1 4-4.1M14.8 6a3 3 0 1 1 4 4.1"/><circle cx="12" cy="13.2" r="7.8"/><path d="M9.2 12v.6M14.8 12v.6M9 15.8c1.7 1.7 4.3 1.7 6 0"/>',
+  u:'<rect x="2.5" y="3.5" width="19" height="13.5" rx="2.5"/><path d="M5.5 11h2.8l1.7-4 2.8 7 1.7-3h4M8 20.8h8M12 17v3.8"/>'
+};
+const svcIcon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVC_ICON[id]}</svg>`;
 const SVC_KEY="pasevisita.svc";
 const SVC=(()=>{ let v=""; try{ v=localStorage.getItem(SVC_KEY); }catch(e){} return Object.hasOwn(SERVICES,v||"")?v:"m"; })();
+document.documentElement.dataset.svc=SVC; // cada departamento tiene su color
+const MIX=SERVICES[SVC].sexo===""; // hombres y mujeres, de cualquier edad: el sexo se elige
 const sfx=id=>id==="m"?"":"."+id;
 const KEY="pasevisita.v1"+sfx(SVC), SNAP_KEY="pasevisita.snapshots"+sfx(SVC);
 const readLS=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
@@ -355,7 +396,7 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); } catch(e){ S =
 function migrateP(p){ // v7: signos vitales ingreso/actual, linfocitos → otros labs, campos nuevos
   if(!p.sv){ p.sv={}; [["pa","pa"],["fc","fc"],["fr","fr"],["temp","temp"],["sat","sat"],["glu","glu"]].forEach(([o,k])=>{ if(p[o]!=null&&String(p[o]).trim()!==""){ p.sv[k]={i:p[o],a:""}; } delete p[o]; }); }
   if(p.labs&&p.labs.linf){ const v=p.labs.linf; if((v.i||"").trim()||(v.a||"").trim()){ p.labsExtra=p.labsExtra||[]; p.labsExtra.push({n:"Linfocitos %",i:v.i||"",a:v.a||""}); } delete p.labs.linf; }
-  if(!p.labs) p.labs={}; if(!p.go) p.go={}; if(!p.soluciones) p.soluciones=[]; if(!p.pend) p.pend=[]; if(!p.sexo && SVC!=="p") p.sexo=SERVICES[SVC].sexo; if(!p.meds) p.meds=[]; if(!p.ops) p.ops=[]; if(!p.labsHist) p.labsHist=[];
+  if(!p.labs) p.labs={}; if(!p.go) p.go={}; if(!p.soluciones) p.soluciones=[]; if(!p.pend) p.pend=[]; if(!p.sexo && !MIX) p.sexo=SERVICES[SVC].sexo; if(!p.meds) p.meds=[]; if(!p.ops) p.ops=[]; if(!p.labsHist) p.labsHist=[];
   p.pend=p.pend.filter(Boolean).map((x,i)=>normPend(x,i));
 }
 /* Pendientes: cada uno lleva su id y la hora de su último cambio, para que dos personas puedan editar a la vez
@@ -374,6 +415,11 @@ function migrate(){
   Object.values(S.patients).forEach(p=>{ if(!p.id) p.id=uid(); if(!p.imgs) p.imgs=[]; if(!p.labsExtra) p.labsExtra=[]; });
   S.altas.forEach(a=>{ if(!a.p.id) a.p.id=uid(); if(!a.p.imgs) a.p.imgs=[]; });
   [...Object.values(S.patients), ...S.altas.map(a=>a.p)].forEach(migrateP);
+  if(SVC==="p" && !S.beds10){ // una sola vez: Pediatría pasa de 28 a 10 camas (no quita una cama con paciente ni una lista ya personalizada)
+    if(S.beds.join()===range(28).join()) S.beds=S.beds.filter(b=>+b<=10||S.patients[b]);
+    if(!S.cfgUpdated) S.cfgUpdated=2;
+    S.beds10=true;
+  }
   if(SVC==="m" && !S.beds28){ // una sola vez: agrega camas 21–28 a quien ya usaba la app (sin tocar pacientes)
     for(let n=21;n<=28;n++){ if(!S.beds.includes(String(n))) S.beds.push(String(n)); }
     S.beds28=true;
@@ -515,7 +561,7 @@ function blankPatient(){
 }
 
 /* ============ Navegación ============ */
-let view = {name:"home"};
+let view = {name:"inicio"}; // inicio (departamentos) · home (camas) · patient
 let query = "";
 let homeTab = "camas", homeY = 0; // camas · resumen · pend
 function go(v){ view=v; render(); window.scrollTo(0,0); }
@@ -523,15 +569,48 @@ window.addEventListener("popstate", ()=>{
   if($("#viewerHost").innerHTML){ $("#viewerHost").innerHTML=""; renderPatient(); return; }
   if(!$("#report").classList.contains("hidden")){ closeReport(); return; }
   if($("#modal").innerHTML){ closeSheet(); }
-  if(view.name!=="home"){ view={name:"home"}; render(); window.scrollTo(0,homeY); }
+  if(view.name==="patient"){ view={name:"home"}; render(); window.scrollTo(0,homeY); }
+  else if(view.name==="home"){ go({name:"inicio"}); }
 });
 function pushPatient(bed, tab){ if(view.name==="home") homeY=window.scrollY; history.pushState({},""); go({name:"patient", bed, tab}); }
-function render(){ if(view.name==="home") renderHome(); else renderPatient(); paintSync(); }
+function render(){ document.body.classList.toggle("ini",view.name==="inicio"); if(view.name==="inicio") renderInicio(); else if(view.name==="home") renderHome(); else renderPatient(); paintSync(); }
+
+/* ============ Página de inicio: departamentos ============ */
+const agoTxt=t=>{ const m=Math.round((Date.now()-t)/60000); return m<2?"hace un momento":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} día${m>=2160?"s":""}`; };
+let iniShown=false;
+function renderInicio(){
+  const nav=$("#bottomnav"); nav.className="bottomnav hidden"; nav.innerHTML="";
+  const h=new Date().getHours(), hi=h<12?"Buenos días":h<19?"Buenas tardes":"Buenas noches"; let total=0, pend=0, unks=0;
+  const cards=HOME_ORDER.map((id,i)=>{
+    const c=SERVICES[id], o=id===SVC?S:readLS("pasevisita.v1"+sfx(id)), y=readSY(id), ps=Object.values(o?.patients||{}), unk=!!y&&!y.lastOk&&!ps.length, nb=(id==="p"&&o&&!o.beds10&&o.beds.join()===range(28).join()?c.beds:o?.beds||c.beds).length; if(unk) unks++;
+    const np=ps.reduce((a,p)=>a+(p.pend||[]).filter(x=>x&&!x.del&&!x.done&&hasText(x.t)).length,0), name=o?.servicio||c.n; total+=ps.length; pend+=np;
+    const st=!y?"Sin conectar":y.lastOk?"Al día "+agoTxt(y.lastOk):"Toca para cargar los pacientes";
+    return `<button class="dep dep-${id}" style="--i:${i}" onclick="enterSvc('${id}',this)">
+      <span class="dep-ic">${svcIcon(id)}</span>
+      <span class="dep-n">${esc(name)}</span>${c.sub?`<span class="dep-sub">${c.sub}</span>`:""}
+      <span class="dep-c"><b>${unk?"–":ps.length}</b> de ${nb} ocupadas</span>
+      <span class="dep-bar"><i style="width:${Math.min(100,Math.round(ps.length/Math.max(1,nb)*100))}%"></i></span>
+      <span class="dep-st">${np?`✅ ${np} pendiente${np>1?"s":""} · `:""}${st}</span></button>`; }).join("");
+  $("#bar").innerHTML=`<h1>Pase de visita<small>${new Date().toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}</small></h1>
+    <button class="ibtn" onclick="openShare()" aria-label="Compartir con el equipo">📤</button><button class="ibtn" onclick="openMenu()" aria-label="Menú">☰</button>`;
+  $("#app").innerHTML=`<div class="hero${iniShown?"":" in"}"><div class="hero-t">${hi} 👋</div><div class="hero-s">¿A qué departamento vas?</div>
+      <div class="hero-c"><span><b>${total}${unks?"+":""}</b> paciente${total===1&&!unks?"":"s"}</span><span><b>${pend}</b> pendiente${pend===1?"":"s"}</span></div>
+      <svg class="ecg" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 35h90l8-10 8 10h14l6 8 10-38 10 48 7-18h22l10-12 10 12h70l8-10 8 10h14l6 8 10-38 10 48 7-18h72"/></svg></div>
+    ${getGen()||SY?(SY&&SY.gen&&IOS&&!STANDALONE?linkCard():""):linkCard()}
+    <div class="deps${iniShown?"":" in"}">${cards}</div>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:18px">Versión ${APP_VERSION}</p>`;
+  iniShown=true;
+}
+function openSvc(){ history.pushState({pv:"home"},""); homeTab="camas"; query=""; go({name:"home"}); }
+function enterSvc(id,el){ if(el) el.classList.add("go"); if(id===SVC) setTimeout(openSvc,el?140:0); else switchService(id); }
+function staySvc(){ closeSheet(); if(view.name==="inicio") openSvc(); }
+function goInicio(){ if(history.state && history.state.pv==="home") history.back(); else go({name:"inicio"}); }
 
 /* ============ Pantalla principal: camas ============ */
 function renderHome(){
   const nav=$("#bottomnav"); nav.className="bottomnav home"; nav.innerHTML=homeNavHTML();
   $("#bar").innerHTML = `
+    <button class="ibtn dep-home" onclick="goInicio()" aria-label="Volver a los departamentos">${svcIcon(SVC)}</button>
     <h1>Pase de visita<small><button class="svcbtn" onclick="openServices()" aria-label="Cambiar de servicio">${esc(S.servicio)} ▾</button></small></h1>
     <span class="save ok" id="saveLbl"></span><button class="ibtn" id="syncBtn" onclick="openSync()" aria-label="Sincronización" style="min-width:36px;padding:0 8px">☁︎</button>
     <button class="ibtn" onclick="openMenu()" aria-label="Menú">☰</button>`;
@@ -699,7 +778,7 @@ const hideGo=p=>p.sexo==="M" && !hasText(goText(p));
 const origL=p=>p.sexo==="M"?"Originario de":"Originaria de";
 const civil=(v,p)=>/^(Solter|Casad|Unid|Divorciad|Viud)[ao]$/.test(v||"")? v.slice(0,-1)+(p.sexo==="M"?"o":"a") : (v||"");
 function datosLine(p){
-  return [ageTxt(p.edad), p.sexo==="M"?"masculino":SVC==="p"&&p.sexo==="F"?"femenino":"", civil(p.estadoCivil,p), p.ocupacion||""].filter(Boolean).join(" · ");
+  return [ageTxt(p.edad), p.sexo==="M"?"masculino":MIX&&p.sexo==="F"?"femenino":"", civil(p.estadoCivil,p), p.ocupacion||""].filter(Boolean).join(" · ");
 }
 function origenLine(p){
   const o=[]; if(hasText(p.origen)) o.push(origL(p)+" "+p.origen); if(hasText(p.residencia)) o.push((o.length?"residente en ":"Residente en ")+p.residencia);
@@ -717,7 +796,7 @@ function cmOf(v){
 function pesoTxt(p){ const n=kgOf(p.peso); return !hasText(p.peso)?"":n>0?fmtN(n,Number.isInteger(n)?0:n<10?2:1)+" kg":p.peso; }
 function tallaTxt(p){ const n=cmOf(p.talla); return !hasText(p.talla)?"":n>0?fmtN(n,Number.isInteger(n)?0:1)+" cm":p.talla; }
 function calc(p){
-  const kg=kgOf(p.peso), cm=cmOf(p.talla), age=ageY(p.edad), F=p.sexo!=="M";
+  const kg=kgOf(p.peso), cm=cmOf(p.talla), age=ageY(p.edad), F=p.sexo!=="M", sx=hasText(p.sexo);
   const crA=num(p.labs?.cr?.a), crI=num(p.labs?.cr?.i);
   const hh=labHist(p).filter(h=>num(h.v.cr)>0), lastH=hh[hh.length-1], crH=lastH?num(lastH.v.cr):NaN;
   const cr = crA>0?crA:(crH>0?crH:crI); const r={kg,cm,age,cr,F, crFrom: crA>0?"actual":(crH>0?"del "+fmtDate(lastH.fecha):(crI>0?"de ingreso":""))};
@@ -726,14 +805,14 @@ function calc(p){
   if(imc>0&&!r.mal){ r.sc=Math.sqrt(kg*cm/3600); r.imc=Math.round(imc*10)/10; // la categoría usa el mismo número que se muestra
     r.imcCat = age<18?"menor de 18 años: valorar con percentiles":r.imc<18.5?"bajo peso":r.imc<25?"normal":r.imc<30?"sobrepeso":r.imc<35?"obesidad I":r.imc<40?"obesidad II":"obesidad III"; }
   if(cr>0&&age>=1&&age<18){ if(cm>0&&!r.mal) r.tfgP=0.413*cm/cr; } // Schwartz de cabecera, 1–17 años
-  else if(cr>0&&age>=18){ const k=F?0.7:0.9, a=F?-0.241:-0.302;
+  else if(cr>0&&age>=18&&sx){ const k=F?0.7:0.9, a=F?-0.241:-0.302;
     r.tfg=142*Math.pow(Math.min(cr/k,1),a)*Math.pow(Math.max(cr/k,1),-1.2)*Math.pow(0.9938,age)*(F?1.012:1);
     if(kg>0) r.cg=((140-age)*kg)/(72*cr)*(F?0.85:1); }
   if(kg>0){
     r.hs = kg<=10?100*kg : kg<=20?1000+50*(kg-10) : 1500+20*(kg-20);
     if(r.sc) r.liqSC=1500*r.sc;
     r.na=[kg*1,kg*2]; r.k=[kg*0.5,kg*1];
-    if(cm>0&&age>=18&&!r.mal) r.hb = F? 655.1+9.563*kg+1.85*cm-4.676*age : 66.47+13.75*kg+5.003*cm-6.755*age;
+    if(cm>0&&age>=18&&!r.mal&&sx) r.hb = F? 655.1+9.563*kg+1.85*cm-4.676*age : 66.47+13.75*kg+5.003*cm-6.755*age;
     const tA=num(p.sv?.temp?.a), tI=num(p.sv?.temp?.i); r.temp = tA>0?tA:(tI>0?tI:NaN);
     r.fiebre = r.temp>37 ? r.hs*0.12*(r.temp-37) : 0;
     r.perd = num(p.calc?.perdidas)>0 ? num(p.calc.perdidas) : 0;
@@ -750,12 +829,13 @@ function calcRows(p){ // [título, valor, detalle]
   rows.push(["Superficie corporal", r.sc?fmtN(r.sc,2)+" m²":falta, r.sc?"Mosteller":""]);
   rows.push(["IMC", r.imc?fmtN(r.imc,1)+" kg/m² ("+r.imcCat+")":falta, r.mal?con+": no pueden ser correctos":r.imc?con+(r.imc>=45&&!/lb|libra/i.test(p.peso)?` · ¿El peso estaba en libras? Serían ${fmtN(r.kg*0.45359237,1)} kg`:""):""]);
   if(r.age<18) rows.push(["TFG (Schwartz)", r.tfgP?fmtN(r.tfgP,0)+" mL/min/1.73 m²":r.age<1?"No se calcula en menores de 1 año":r.cr>0?falta:"Falta creatinina", r.tfgP?`0.413 × talla / Cr · Cr ${r.crFrom} ${fmtN(r.cr,2)} mg/dL`:""]);
-  else rows.push(["TFG (CKD-EPI 2021)", r.tfg?fmtN(r.tfg,0)+" mL/min/1.73 m²":"Falta creatinina y edad", r.tfg?`Cr ${r.crFrom} ${fmtN(r.cr,2)} mg/dL`:""]);
+  else rows.push(["TFG (CKD-EPI 2021)", r.tfg?fmtN(r.tfg,0)+" mL/min/1.73 m²":r.cr>0&&r.age>=18&&!hasText(p.sexo)?"Falta elegir el sexo":"Falta creatinina y edad", r.tfg?`Cr ${r.crFrom} ${fmtN(r.cr,2)} mg/dL`:""]);
   if(r.cg) rows.push(["Depuración (Cockcroft-Gault)", fmtN(r.cg,0)+" mL/min", ""]);
   if(r.hs){
     rows.push(["Líquidos basales", fmtN(r.hs,0)+" mL/día", "Holliday-Segar"+(r.liqSC?` · por SC (1500 mL/m²): ${fmtN(r.liqSC,0)} mL/día`:"")]);
     rows.push(["Líquidos totales", fmtN(r.liqTot,0)+" mL/día", `basales ${fmtN(r.hs,0)} + fiebre ${fmtN(r.fiebre,0)}${r.fiebre?` (12%/°C sobre 37, T ${fmtN(r.temp,1)})`:""} + pérdidas ${fmtN(r.perd,0)}`]);
     if(r.kcalTot) rows.push(["Calorías totales", fmtN(r.kcalTot,0)+" kcal/día", `Harris-Benedict × actividad ${r.fa} × estrés ${r.fe}`]);
+    else if(r.age>=18&&r.cm>0&&!r.mal&&!hasText(p.sexo)) rows.push(["Calorías totales","Falta elegir el sexo",""]);
     else if(r.age<18) rows.push(["Calorías totales", "No se calcula en menores de 18 años", "Harris-Benedict es para adultos"]);
   } else rows.push(["Requerimientos", "Falta el peso", ""]);
   const dv=num(p.calc?.diuresis), dh=num(p.calc?.horas)>0?num(p.calc.horas):24;
@@ -862,7 +942,7 @@ function editHTML(p){
   `<button class="scanbtn" style="width:100%" onclick="openCaseImport()">📋 Llenar la ficha desde un resumen de caso<br><small style="font-weight:500">Pega el texto o toma foto; revisas antes de guardar</small></button>` +
   card("s-gen","👤 Datos generales",
     F("nombre","Nombre",{ph:"Nombre completo"}) +
-    `<div class="row">${F("edad",...(SVC==="p"?["Edad",{ph:"5 · 8 meses · 20 días"}]:["Edad (años)",{im:"numeric"}]))}${F("sexo","Sexo",{type:"select",options:SVC==="p"?["","F","M"]:["F","M"]})}</div>` +
+    `<div class="row">${F("edad",...(MIX?["Edad",{ph:SVC==="p"?"5 · 8 meses · 20 días":"45 · 8 meses"}]:["Edad (años)",{im:"numeric"}]))}${F("sexo","Sexo",{type:"select",options:MIX?["","F","M"]:["F","M"]})}</div>` +
     `<div class="row">${F("estadoCivil","Estado civil",{type:"select",options:["","Soltera","Casada","Unida","Divorciada","Viuda"].map(o=>civil(o,p))})}${F("ocupacion","Ocupación")}</div>` +
     `<div class="row">${F("origen",origL(p))}${F("residencia","Residente en")}</div>` +
     `<div class="row">${F("registro","No. registro")}${F("fechaIngreso","Fecha de ingreso",{type:"date",hint: d!=null?`Día ${d} de hospitalización`:""})}</div>`) +
@@ -1737,7 +1817,7 @@ async function openMenu(){
   const st = await storageInfo();
   sheet(`<h2>Menú</h2>
     <button class="opt" onclick="openShare()">📤 Compartir con el equipo<small>Un solo link para todos, sin clave</small></button>
-    <button class="opt" onclick="openServices()">🏥 Cambiar de servicio<small>Ahora: ${esc(S.servicio)}</small></button>
+    <button class="opt" onclick="openServices()">🏥 Cambiar de departamento<small>Ahora: ${esc(S.servicio)}</small></button>
     <button class="opt" onclick="openBackup()">💾 Respaldo de datos<small>Solo de ${esc(S.servicio)}. Último respaldo: ${esc(last)}</small></button>
     <button class="opt" onclick="importBackup()">📥 Importar datos<small>De tu otro dispositivo o de un respaldo. No borra las otras camas.</small></button>
     <button class="opt" onclick="sendAll()">📲 Pasar todas las camas a otro dispositivo</button>
@@ -1779,7 +1859,7 @@ async function exportBackup(withImgs){
   toast("Preparando respaldo…");
   const out = JSON.parse(JSON.stringify(S));
   if(withImgs){ const refs=allRefs(); out._images = (await IDB.all().catch(()=>[])).filter(o=>refs.has(o.id)); }
-  const name = `pase-visita-${SVC==="m"?"":SVC==="h"?"hombres-":"pediatria-"}${new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")}.json`;
+  const name = `pase-visita-${SVC==="m"?"":{h:"hombres-",p:"pediatria-",u:"ucia-"}[SVC]}${new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")}.json`;
   const blob = new Blob([JSON.stringify(out)],{type:"application/json"});
   const file = new File([blob], name, {type:"application/json"});
   const done = ()=>{ S.lastBackup=Date.now(); persist(); closeSheet(); render(); toast("Respaldo creado"); };
@@ -1975,7 +2055,11 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 function buf2b64(buf){ const b=new Uint8Array(buf); let s=""; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); }
 function b642buf(s){ const bin=atob(s); const b=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
+const b64u=buf=>buf2b64(buf).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const sha256=t=>crypto.subtle.digest("SHA-256",enc.encode(t));
+async function svcFromOwn(own,id){ const t="/svc/"+id+"/"; return {vault:await sha256hex(own+t+"vault"), jwk:aesJwk(b64u(await sha256(own+t+"key"))), own:await sha256hex(own+t+"own")}; }
 async function deriveSync(pass, id=SVC){
+  if(id==="u") return svcFromOwn((await deriveSync(pass,"m")).own, id);
   const salt=id==="m"?"":"/"+id; // la misma clave da una cuenta distinta en cada servicio
   const base=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveBits","deriveKey"]);
   const vb=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("pase-visita/vault/v1"+salt),iterations:150000,hash:"SHA-256"},base,256);
@@ -2132,7 +2216,7 @@ async function syncNow(){
   syncing=true; setSync("busy");
   if(saveTimer) persist(); else { try{ stampChanges(); }catch(e){} }
   try{ await pull(); await push(); SY.lastOk=Date.now(); SY.err=""; setSync("ok"); }
-  catch(e){ SY.err=String(e&&e.message||e); setSync(navigator.onLine?"error":"offline"); if(SY.err==="sin_acceso"){ syncing=false; handleNoAccess(); return; } }
+  catch(e){ if(!SY){ syncing=false; return; } SY.err=String(e&&e.message||e); setSync(navigator.onLine?"error":"offline"); if(SY.err==="sin_acceso"){ syncing=false; handleNoAccess(); return; } }
   if(SY) saveSY(); syncing=false;
   if(syncAgain){ syncAgain=false; syncSoon(); }
 }
@@ -2232,7 +2316,7 @@ async function handleNoAccess(){
   if(!SY) return;
   if(SY.mem){ // invitado al que el dueño quitó el permiso: se borran los pacientes del equipo de este dispositivo
     const who=SY.memName||"", gen=SY.gen; if(gen){ const t=SY.mem, g=getGen(); if(g && await genTok(g.sec,SVC)===t){ localStorage.removeItem(GEN_KEY); cleanURL(); } } SY=null; cryptoKey=null; saveSY(); setSync("none");
-    await wipeTeamData(); closeSheet(); view={name:"home"}; render();
+    await wipeTeamData(); closeSheet(); if(view.name==="patient") view={name:"home"}; render();
     alert(gen?"El link del equipo cambió. Pide el link nuevo y ábrelo o pégalo aquí.\n\nLos pacientes se borraron de este dispositivo hasta que te conectes otra vez.":`El dueño de la app quitó tu acceso al equipo${who?" ("+who+")":""}.\n\nLos pacientes del equipo se borraron de este dispositivo.`);
     return;
   }
@@ -2331,7 +2415,7 @@ function checkJoin(){
 }
 window.addEventListener("hashchange", checkJoin);
 
-/* ============ Link general: un solo link para todo el equipo, los tres servicios, sin clave ============
+/* ============ Link general: un solo link para todo el equipo, todos los servicios, sin clave ============
    El link lleva un secreto al azar (128 bits) en la parte "#", que el navegador nunca envía al servidor de la página.
    Con él se abre un "directorio" cifrado que tiene las llaves de cada servicio. El dueño puede cambiar el link. */
 const GEN_KEY="pasevisita.gen", GEN_RE=/#equipo=([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/, GEN_NAME="🔗 Link general";
@@ -2344,32 +2428,51 @@ const genTok=(sec,id)=>sha256hex(sec+"/tok/"+id), genURL=sec=>location.origin+lo
 async function genSec(own,n){ return buf2b64((await crypto.subtle.digest("SHA-256",enc.encode(own+"/general/"+n))).slice(0,16)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 async function genDir(sec){ return {vault:await sha256hex(sec+"/dir"), tok:await genTok(sec,"dir"),
   key:await crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",enc.encode(sec+"/key")),{name:"AES-GCM"},false,["encrypt","decrypt"])}; }
-async function genMake(){ // el dueño ya tiene los tres servicios activos aquí; crea el link o recupera el que está vigente
+async function genMake(){ // el dueño ya tiene todos los servicios activos aquí; crea el link, o recupera y completa el que está vigente
   const ids=Object.keys(SERVICES), recs=Object.fromEntries(ids.map(id=>[id,readSY(id)])), M=recs.m, lists={};
-  for(const id of ids){ await rpc("pv_claim",{p_vault:recs[id].vault,p_owner:recs[id].own}); recs[id].claimed=true; writeSY(id,recs[id]);
-    lists[id]=await rpc("pv_member_list",{p_vault:recs[id].vault,p_owner:recs[id].own})||[]; }
+  await Promise.all(ids.map(async id=>{ await rpc("pv_claim",{p_vault:recs[id].vault,p_owner:recs[id].own});
+    lists[id]=await rpc("pv_member_list",{p_vault:recs[id].vault,p_owner:recs[id].own})||[]; }));
   let n=1, sec, hit;
   for(;;n++){ sec=await genSec(M.own,n); const h=await sha256hex(await genTok(sec,"m")); hit=lists.m.find(x=>x.id===h); if(!hit||hit.active) break; }
-  if(!hit){
-    const D=await genDir(sec), dOwn=await sha256hex(M.own+"/dir/"+n), iv=crypto.getRandomValues(new Uint8Array(12));
-    await rpc("pv_claim",{p_vault:D.vault,p_owner:dOwn});
-    const dl=await rpc("pv_member_list",{p_vault:D.vault,p_owner:dOwn})||[];
-    if(!dl.length) await rpc("pv_member_add",{p_vault:D.vault,p_owner:dOwn,p_token:D.tok,p_name:GEN_NAME});
-    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},D.key,enc.encode(JSON.stringify({s:Object.fromEntries(ids.map(id=>[id,{v:recs[id].vault,k:recs[id].jwk.k}]))})));
+  const D=await genDir(sec), dOwn=await sha256hex(M.own+"/dir/"+n);
+  await rpc("pv_claim",{p_vault:D.vault,p_owner:dOwn});
+  const dl=await rpc("pv_member_list",{p_vault:D.vault,p_owner:dOwn})||[];
+  if(!dl.length) await rpc("pv_member_add",{p_vault:D.vault,p_owner:dOwn,p_token:D.tok,p_name:GEN_NAME});
+  const dir=await readDir(D,dOwn)||{}, miss=ids.filter(id=>!dir[id]);
+  if(miss.length){
+    miss.forEach(id=>{ dir[id]={v:recs[id].vault,k:recs[id].jwk.k}; });
+    const iv=crypto.getRandomValues(new Uint8Array(12)), ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},D.key,enc.encode(JSON.stringify({s:dir})));
     await rpc("pv_push2",{p_vault:D.vault,p_auth:dOwn,p_items:[{id:"dir",updated:Date.now(),deleted:false,iv:buf2b64(iv),data:buf2b64(ct)}]});
-    for(const id of ["h","p","m"]){ // Mujeres al final: si algo falla a medias, al reintentar se completa
-      const t=await genTok(sec,id), h=await sha256hex(t);
-      if(!lists[id].some(x=>x.id===h)) await rpc("pv_member_add",{p_vault:recs[id].vault,p_owner:recs[id].own,p_token:t,p_name:GEN_NAME});
-    }
   }
-  localStorage.setItem(GEN_KEY,JSON.stringify({sec,n,own:true}));
+  for(const id of [...ids.filter(x=>x!=="m"),"m"]){ // Mujeres al final: si algo falla a medias, al reintentar se completa
+    const t=await genTok(sec,id), h=await sha256hex(t);
+    if(!lists[id].some(x=>x.id===h)) await rpc("pv_member_add",{p_vault:recs[id].vault,p_owner:recs[id].own,p_token:t,p_name:GEN_NAME});
+  }
+  ids.forEach(id=>{ const y=readSY(id); if(y && !y.claimed){ y.claimed=true; if(id===SVC) saveSY(); else writeSY(id,y); } });
+  localStorage.setItem(GEN_KEY,JSON.stringify({sec,n,own:true,all:ids.length}));
+}
+async function readDir(D,auth){
+  const row=(await rpc("pv_pull2",{p_vault:D.vault,p_auth:auth,p_since:"1970-01-01T00:00:00Z",p_limit:5})||[]).find(x=>x.id==="dir");
+  return row? JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b642buf(row.iv)},D.key,b642buf(row.data)))).s : null;
+}
+/* Cuando la app estrena un departamento: el dueño lo agrega al mismo link, y los demás lo reciben, sin hacer nada */
+async function genUpgrade(){
+  const g=getGen(), ids=Object.keys(SERVICES), M=readSY("m");
+  if(!g || !g.own || g.all===ids.length || !navigator.onLine || !M || !M.own) return;
+  if(!readSY("u")) writeSY("u",newSY(await svcFromOwn(M.own,"u")));
+  if(!ids.every(id=>readSY(id)?.own)) return;
+  await genMake(); if(SVC==="u"){ setSync("idle"); syncNow(); } render();
+}
+function teamRefresh(){
+  const g=getGen(); if(!g || !navigator.onLine) return;
+  if(g.own) genUpgrade().catch(()=>{}); else if(!Object.keys(SERVICES).every(id=>readSY(id)||readLS("pasevisita.nojoin")?.[id])) joinGeneral(g.sec,true);
 }
 function openShare(){
   const g=getGen(), M=readSY("m");
   if(g){
     const url=genURL(g.sec); window.__gen={url,text:"Te comparto la app de Pase de Visita. Abre este link (en Safari si es iPhone) y ya quedas conectado:"};
     sheet(`<h2>📤 Compartir con el equipo</h2>
-      <div class="info">Es <b>un solo link para todos</b>. Quien lo abra entra directo, sin clave, y puede ver y editar los pacientes de los tres servicios.</div>
+      <div class="info">Es <b>un solo link para todos</b>. Quien lo abra entra directo, sin clave, y puede ver y editar los pacientes de todos los departamentos.</div>
       <button class="opt primary" onclick="shareGen()">📤 Enviar (WhatsApp, mensaje…)</button>
       <button class="opt" onclick="copyText(window.__gen.text+'\\n'+window.__gen.url)">📋 Copiar link</button>
       <p>⚠ El link es la llave de los pacientes: mándalo solo a gente del equipo.</p>
@@ -2380,7 +2483,7 @@ function openShare(){
   if(!M || M.mem){ sheet(`<h2>📤 Compartir con el equipo</h2><div class="info">${M?"El link general lo crea el dueño de la app. Pídeselo: es el mismo para todos.":"Si alguien ya te mandó el link, ábrelo o pégalo aquí. Si eres el dueño, primero entra a Cirugía de Mujeres y activa ☁︎ con tu clave."}</div>
       <button class="opt primary" onclick="openPaste()">🔗 Pegar el link del equipo</button><button class="opt" onclick="closeSheet()">Cerrar</button>`); return; }
   sheet(`<h2>📤 Crear el link del equipo</h2>
-    <div class="info">Será <b>un solo link</b> para los tres servicios. Quien lo abra entra directo: <b>sin clave y sin invitación</b>.<br><br>Solo tú, como dueño, escribes tu <b>clave de sincronización</b> esta vez para crearlo.</div>
+    <div class="info">Será <b>un solo link</b> para todos los departamentos. Quien lo abra entra directo: <b>sin clave y sin invitación</b>.<br><br>Solo tú, como dueño, escribes tu <b>clave de sincronización</b> esta vez para crearlo.</div>
     <div class="field"><label>Tu clave de sincronización</label><input id="gpw" type="password" autocomplete="current-password"></div>
     <button class="opt primary" id="gGo" onclick="genCreate()">Crear link del equipo</button>
     <button class="opt" onclick="closeSheet()">Cancelar</button>`);
@@ -2411,35 +2514,40 @@ async function genRotate(){
   if(!confirm("¿Cambiar el link del equipo?\n\nTodos los que entraron con el link actual pierden el acceso, y los pacientes se borran de sus teléfonos hasta que abran el link nuevo. Lo que ya se sincronizó no se pierde.")) return;
   toast("Cambiando el link…");
   try{
-    for(const id of ["h","p","m"]){ const y=readSY(id); await rpc("pv_member_set",{p_vault:y.vault,p_owner:y.own,p_id:await sha256hex(await genTok(g.sec,id)),p_active:false}); }
+    await genUpgrade();
+    for(const id of Object.keys(SERVICES).reverse()){ const y=readSY(id); if(!y||!y.own) continue; await rpc("pv_member_set",{p_vault:y.vault,p_owner:y.own,p_id:await sha256hex(await genTok(g.sec,id)),p_active:false}); }
     const D=await genDir(g.sec), dOwn=await sha256hex(readSY("m").own+"/dir/"+g.n);
     await rpc("pv_member_set",{p_vault:D.vault,p_owner:dOwn,p_id:await sha256hex(D.tok),p_active:false});
     await genMake(); openShare(); toast("Listo: este es el link nuevo");
   }catch(e){ alert("No se pudo cambiar por completo: "+(e.message||e)+"\nIntenta de nuevo con mejor señal."); }
 }
 let joining=false;
-async function joinGeneral(sec){
+async function joinGeneral(sec, quiet){
   if(joining) return;
+  quiet=quiet||getGen()?.sec===sec; // ya es del equipo: solo falta algún departamento nuevo
   const ids=Object.keys(SERVICES);
   if(getGen()?.sec===sec && ids.every(readSY)) { if(!IOS||STANDALONE) cleanURL(); return; }
-  if(!navigator.onLine){ toast("Sin internet: te conectas al equipo en cuanto vuelva la señal"); return; }
-  joining=true; toast("Conectando al equipo…");
+  if(!navigator.onLine){ if(!quiet) toast("Sin internet: te conectas al equipo en cuanto vuelva la señal"); return; }
+  joining=true; if(!quiet) toast("Conectando al equipo…");
   try{
-    const D=await genDir(sec), rows=await rpc("pv_pull2",{p_vault:D.vault,p_auth:D.tok,p_since:"1970-01-01T00:00:00Z",p_limit:5}), row=(rows||[]).find(x=>x.id==="dir");
-    if(!row) throw new Error("sin_acceso");
-    const dir=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b642buf(row.iv)},D.key,b642buf(row.data)))).s;
+    const D=await genDir(sec), dir=await readDir(D,D.tok), had=SY, no=quiet?readLS("pasevisita.nojoin")||{}:{};
+    if(!dir) throw new Error("sin_acceso");
     if(saveTimer) persist();
     for(const id of ids){
-      const x=dir[id], rec=readSY(id); if(!x) continue;
+      const x=dir[id], rec=readSY(id); if(!x || (quiet&&no[id])) continue;
       if(rec && rec.vault===x.v){ if(rec.gen){ rec.mem=await genTok(sec,id); writeSY(id,rec); } continue; } // link nuevo, mismo equipo
       const st=id===SVC?S:readLS("pasevisita.v1"+sfx(id)), n=st?Object.keys(st.patients||{}).length+(st.altas||[]).length:0;
-      if((n||rec) && !confirm(`${SERVICES[id].n}: este dispositivo ya tiene ${n} paciente(s)${rec?" y está conectado a otra cuenta":" sin conectar"}.\n\nSi aceptas, también se compartirán con el equipo.\n\n¿Conectar este servicio?`)) continue;
+      if(quiet && rec) continue;
+      if((n||rec) && !confirm(`${SERVICES[id].n}: este dispositivo ya tiene ${n} paciente(s)${rec?" y está conectado a otra cuenta":" sin conectar"}.\n\nSi aceptas, también se compartirán con el equipo.\n\n¿Conectar este servicio?`)){ no[id]=1; continue; }
       writeSY(id,newSY({vault:x.v,jwk:aesJwk(x.k),mem:await genTok(sec,id),memName:"",gen:true}));
     }
+    localStorage.setItem("pasevisita.nojoin",JSON.stringify(no));
     localStorage.setItem(GEN_KEY,JSON.stringify({sec, ...(readSY("m")?.own&&getGen()?.sec===sec?getGen():{})}));
     if(IOS && !STANDALONE) history.replaceState(null,"","#equipo="+sec); else cleanURL(); // en Safari se queda, para que el icono la lleve
-    setSync("idle"); await syncNow(); render(); toast("¡Listo! Ya estás en el equipo");
+    if(quiet && had===SY){ if(view.name==="inicio") render(); return; }
+    setSync("idle"); await syncNow(); render(); if(!quiet) toast("¡Listo! Ya estás en el equipo");
   }catch(e){
+    if(quiet) return;
     if(e.message==="sin_acceso"){ cleanURL(); alert("Este link ya no funciona o está incompleto. Pide el link actual del equipo."); }
     else alert("No se pudo conectar al equipo. Revisa tu internet y vuelve a abrir la app.");
   }finally{ joining=false; }
@@ -2451,7 +2559,7 @@ const CARD_KEY="pasevisita.nocard"+sfx(SVC);
 function linkCard(){
   let off=null; try{ off=localStorage.getItem(CARD_KEY); }catch(e){}
   if(off) return "";
-  if(!SY) return `<div class="linkbox"><b>☁︎ ${esc(S.servicio)} todavía no está conectado aquí.</b><br>Mientras no lo conectes, no recibe los pacientes ni los cambios del equipo. Abre el link que te mandaron o pégalo aquí; se hace una sola vez.
+  if(!SY) return `<div class="linkbox"><b>☁︎ ${view.name==="inicio"?"Este dispositivo":esc(S.servicio)} todavía no está conectado aquí.</b><br>Mientras no lo conectes, no recibe los pacientes ni los cambios del equipo. Abre el link que te mandaron o pégalo aquí; se hace una sola vez.
     <div class="lb-b"><button onclick="openPaste()">🔗 Pegar el link del equipo</button><button onclick="openSync()">🔑 Soy el dueño</button><button onclick="hideCard()">Ahora no</button></div></div>`;
   if(SY && SY.gen && IOS && !STANDALONE) return `<div class="linkbox"><b>📲 Ponla en tu pantalla de inicio</b><br>Aquí en Safari toca <b>Compartir</b> (el cuadro con la flecha) → <b>Agregar a inicio</b>. El icono se conecta solo la primera vez que lo abras con internet.
     <div class="lb-b"><button onclick="hideCard()">Ya lo hice</button></div></div>`;
@@ -2497,17 +2605,18 @@ function useInvite(t){
 
 /* --- Cambiar de servicio --- */
 function openServices(){
-  sheet(`<h2>🏥 Servicio</h2>
+  sheet(`<h2>🏥 Departamentos</h2>
+    <button class="opt" onclick="closeSheet();if(view.name!=='inicio')goInicio()">🏠 Página de inicio</button>
     ${Object.entries(SERVICES).map(([id,c])=>{ const o=id===SVC?S:readLS("pasevisita.v1"+sfx(id)), y=id===SVC?SY:readLS("pasevisita.sync"+sfx(id)), n=o?Object.keys(o.patients||{}).length:0;
-      return `<button class="opt" ${id===SVC?'aria-current="true" style="outline:2px solid var(--accent)" onclick="closeSheet()"':`onclick="switchService('${id}')"`}>${id===SVC?"✓ ":""}${esc(o?.servicio||c.n)}<small>${n} paciente${n===1?"":"s"} · ${y?"☁︎ conectado":"sin conectar en este dispositivo"}</small></button>`; }).join("")}
+      return `<button class="opt" ${id===SVC?'aria-current="true" style="outline:2px solid var(--accent)" onclick="staySvc()"':`onclick="switchService('${id}')"`}>${id===SVC?"✓ ":""}${esc(o?.servicio||c.n)}<small>${n} paciente${n===1?"":"s"} · ${y?"☁︎ conectado":"sin conectar en este dispositivo"}</small></button>`; }).join("")}
     <p>Cada servicio tiene sus propias camas, pacientes, pendientes y equipo. No se mezclan.</p>
     <button class="opt" onclick="closeSheet()">Cerrar</button>`);
 }
 async function switchService(id){
   if(id===SVC || !Object.hasOwn(SERVICES,id)) return;
-  persist(); closeSheet(); toast("Abriendo "+SERVICES[id].n+"…");
+  persist(); closeSheet(); if(view.name!=="inicio") toast("Abriendo "+SERVICES[id].n+"…");
   if(SY && navigator.onLine && pendingCount()) await Promise.race([push().then(saveSY).catch(()=>{}), new Promise(r=>setTimeout(r,4000))]);
-  persist(); localStorage.setItem(SVC_KEY,id); sessionStorage.setItem("pv.nolock","1"); location.reload();
+  persist(); localStorage.setItem(SVC_KEY,id); sessionStorage.setItem("pv.nolock","1"); sessionStorage.setItem("pv.enter","1"); location.reload();
 }
 
 window.addEventListener("online", ()=>syncNow());
@@ -2518,7 +2627,8 @@ window.addEventListener("pagehide", ()=>{ if(SY && navigator.onLine && !syncing)
 setInterval(()=>{ if(!document.hidden) syncNow(); }, 15000); // casi al instante entre dispositivos
 
 /* ============ Inicio ============ */
-checkJoin(); render(); if(sessionStorage.getItem("pv.nolock")) sessionStorage.removeItem("pv.nolock"); else lock(); gcImages(); setTimeout(syncNow, 800);
+if(sessionStorage.getItem("pv.enter")){ sessionStorage.removeItem("pv.enter"); view={name:"home"}; if(!(history.state&&history.state.pv==="home")) history.pushState({pv:"home"},""); }
+checkJoin(); render(); setTimeout(teamRefresh,1200); window.addEventListener("online",teamRefresh); if(sessionStorage.getItem("pv.nolock")) sessionStorage.removeItem("pv.nolock"); else lock(); gcImages(); setTimeout(syncNow, 800);
 /* Si la app se quedó abierta de un día para otro, vuelve a pintar para que los días (hospitalización, antibióticos) avancen */
 let dayShown=isoToday();
 function newDay(){
