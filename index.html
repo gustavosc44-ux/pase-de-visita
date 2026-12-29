@@ -317,7 +317,7 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "15 · 29 dic";
+const APP_VERSION = "16 · 29 dic";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
 const range=(n,pre="")=>Array.from({length:n},(_,i)=>pre+(i+1));
 /* Servicios: cada uno tiene sus propios pacientes, imágenes, sincronización y equipo; nada se mezcla.
@@ -1736,6 +1736,7 @@ async function openMenu(){
   const last = S.lastBackup ? new Date(S.lastBackup).toLocaleString("es") : "nunca";
   const st = await storageInfo();
   sheet(`<h2>Menú</h2>
+    <button class="opt" onclick="openShare()">📤 Compartir con el equipo<small>Un solo link para todos, sin clave</small></button>
     <button class="opt" onclick="openServices()">🏥 Cambiar de servicio<small>Ahora: ${esc(S.servicio)}</small></button>
     <button class="opt" onclick="openBackup()">💾 Respaldo de datos<small>Solo de ${esc(S.servicio)}. Último respaldo: ${esc(last)}</small></button>
     <button class="opt" onclick="importBackup()">📥 Importar datos<small>De tu otro dispositivo o de un respaldo. No borra las otras camas.</small></button>
@@ -1974,8 +1975,8 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 function buf2b64(buf){ const b=new Uint8Array(buf); let s=""; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); }
 function b642buf(s){ const bin=atob(s); const b=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
-async function deriveSync(pass){
-  const salt=SVC==="m"?"":"/"+SVC; // la misma clave da una cuenta distinta en cada servicio
+async function deriveSync(pass, id=SVC){
+  const salt=id==="m"?"":"/"+id; // la misma clave da una cuenta distinta en cada servicio
   const base=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveBits","deriveKey"]);
   const vb=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("pase-visita/vault/v1"+salt),iterations:150000,hash:"SHA-256"},base,256);
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode("pase-visita/key/v1"+salt),iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
@@ -2144,7 +2145,7 @@ function paintSync(){
 function openSync(){
   if(!SY){
     sheet(`<h2>☁︎ Sincronización · ${esc(S.servicio)}</h2>
-      <button class="opt primary" onclick="openPaste()">🔗 Tengo un link de invitación</button>
+      <button class="opt primary" onclick="openPaste()">🔗 Pegar el link del equipo</button>
       <div class="info"><b>Si eres el dueño</b>, pon aquí tu clave.${SVC==="m"?"":" Puede ser la misma que usas en Cirugía de Mujeres: los pacientes no se mezclan."}<br><br>Con esto, lo que escribas en el <b>iPhone</b> aparece solo en el <b>computador</b> y al revés.<br><br>
       🔐 Todo se <b>cifra en tu dispositivo</b> con una clave que solo tú conoces; en internet solo se guarda texto ilegible.<br>
       📶 Sin señal sigues trabajando normal; se sincroniza sola cuando vuelve el internet.</div>
@@ -2160,10 +2161,11 @@ function openSync(){
   const pend = pendingCount();
   sheet(`<h2>☁︎ Sincronización · ${esc(S.servicio)}</h2>
     <div class="info"><b>${esc(st)}</b><br>Última sincronización: ${esc(last)}<br>${pend?`Cambios por enviar: <b>${pend}</b>`:"No hay cambios pendientes."}</div>
-    ${SY.mem?`<div class="info">👥 Estás en el equipo como <b>${esc(SY.memName||"invitado")}</b>. Ves y editas los mismos pacientes que el resto del equipo.</div>`:""}
+    ${SY.mem?`<div class="info">👥 Estás conectado al equipo${SY.memName?` como <b>${esc(SY.memName)}</b>`:""}. Ves y editas los mismos pacientes que el resto del equipo.</div>`:""}
     <p>Se sincroniza sola al escribir, al abrir la app y cada pocos segundos. Lo que escriba otra persona o tu otro dispositivo aparece aquí casi al instante.</p>
     <button class="opt primary" onclick="closeSheet();syncNow()">Sincronizar ahora</button>
-    ${SY.mem?`<button class="opt" onclick="openInstall()">📲 Conectar el icono de inicio u otro dispositivo mío</button>`:`<button class="opt" onclick="openTeam()">👥 Equipo: compartir la app<small>Invita a otra persona con un link y decide si puede usarla o no</small></button>`}
+    <button class="opt" onclick="openShare()">📤 Compartir con el equipo<small>Un solo link para todos, sin clave</small></button>
+    ${SY.gen?"":SY.mem?`<button class="opt" onclick="openInstall()">📲 Conectar el icono de inicio u otro dispositivo mío</button>`:`<button class="opt" onclick="openTeam()">👥 Accesos<small>Quién entra con link personal, y dar o quitar permiso</small></button>`}
     <button class="opt" onclick="disableSync()">Desactivar en este dispositivo<small>Tus datos se quedan en este dispositivo</small></button>
     <button class="opt" onclick="closeSheet()">Cerrar</button>`);
 }
@@ -2191,7 +2193,8 @@ async function enableSync(){
 }
 function disableSync(){
   if(!confirm("¿Desactivar la sincronización en este dispositivo? Tus datos se quedan aquí, pero ya no se enviarán ni recibirán cambios.")) return;
-  SY=null; cryptoKey=null; saveSY(); setSync("none"); closeSheet(); toast("Sincronización desactivada");
+  if(SY.gen){ localStorage.removeItem(GEN_KEY); cleanURL(); }
+  SY=null; cryptoKey=null; saveSY(); setSync("none"); closeSheet(); render(); toast("Sincronización desactivada");
 }
 
 /* ============ Equipo: compartir con otras personas (el dueño decide quién entra) ============ */
@@ -2228,9 +2231,9 @@ async function wipeTeamData(){
 async function handleNoAccess(){
   if(!SY) return;
   if(SY.mem){ // invitado al que el dueño quitó el permiso: se borran los pacientes del equipo de este dispositivo
-    const who=SY.memName||""; SY=null; cryptoKey=null; saveSY(); setSync("none");
+    const who=SY.memName||"", gen=SY.gen; if(gen){ const t=SY.mem, g=getGen(); if(g && await genTok(g.sec,SVC)===t){ localStorage.removeItem(GEN_KEY); cleanURL(); } } SY=null; cryptoKey=null; saveSY(); setSync("none");
     await wipeTeamData(); closeSheet(); view={name:"home"}; render();
-    alert(`El dueño de la app quitó tu acceso al equipo${who?" ("+who+")":""}.\n\nLos pacientes del equipo se borraron de este dispositivo.`);
+    alert(gen?"El link del equipo cambió. Pide el link nuevo y ábrelo o pégalo aquí.\n\nLos pacientes se borraron de este dispositivo hasta que te conectes otra vez.":`El dueño de la app quitó tu acceso al equipo${who?" ("+who+")":""}.\n\nLos pacientes del equipo se borraron de este dispositivo.`);
     return;
   }
   SY.needPass=true; saveSY(); setSync("error");
@@ -2246,8 +2249,8 @@ async function openTeam(){
   catch(e){ if(e.message==="no_dueno"){ SY.own=null; SY.claimed=false; saveSY(); closeSheet(); alert("La clave guardada no coincide con la del dueño. Confírmala de nuevo."); return; } sheet(`<h2>👥 Equipo</h2><div class="info">No se pudo cargar (¿sin internet?).</div><button class="opt" onclick="closeSheet()">Cerrar</button>`); return; }
   const ago=t=>{ if(!t) return "Aún no ha entrado"; const m=Math.round((Date.now()-new Date(t))/60000); return m<10?"Activa ahora":m<60?`Activa hace ${m} min`:m<1440?`Activa hace ${Math.round(m/60)} h`:`Activa hace ${Math.round(m/1440)} día(s)`; };
   sheet(`<h2>👥 Equipo · ${esc(S.servicio)}</h2>
-    <div class="info">Tú eres el <b>dueño</b>. Cada persona recibe <b>su propio link</b>: al abrirlo, ve y edita los mismos pacientes, y todo se sincroniza casi al instante. Puedes quitarle el permiso cuando quieras.</div>
-    ${list.length?list.map(m=>`<div class="case-item" style="display:flex;align-items:center;gap:8px">
+    <div class="info">Lo más fácil es el <b>link general</b> (📤 Compartir con el equipo). Aquí puedes dar links personales, por si quieres quitarle el permiso a una sola persona. Cada persona recibe <b>su propio link</b>: al abrirlo, ve y edita los mismos pacientes, y todo se sincroniza casi al instante. Puedes quitarle el permiso cuando quieras.</div>
+    ${list.length?list.map(m=>m.name===GEN_NAME?`<div class="case-item"><b>${GEN_NAME}</b><div class="hint">${m.active?esc(ago(m.last_seen)):"⛔ Link anterior, ya no funciona"}</div></div>`:`<div class="case-item" style="display:flex;align-items:center;gap:8px">
         <div style="flex:1"><b>${esc(m.name||"(sin nombre)")}</b><div class="hint">${m.active?esc(ago(m.last_seen)):"⛔ Sin permiso"}</div></div>
         ${SY.inv&&SY.inv[m.id]&&m.active?`<button class="mini" style="border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:6px 8px" onclick="shareInvite('${esc(m.id)}')">📤 Link</button>`:""}
         <label class="chk" style="margin:0"><input type="checkbox" ${m.active?"checked":""} onchange="teamSet('${esc(m.id)}',this.checked)"> Permitir</label>
@@ -2303,6 +2306,13 @@ function parseInvite(t){
 }
 const cleanURL=()=>history.replaceState(null,"",location.pathname+location.search);
 function checkJoin(){
+  const g=location.hash.match(GEN_RE);
+  if(g){ // el icono puede llevar un link viejo: si ya hay uno guardado y conectado, manda el guardado
+    if(STANDALONE && getGen() && getGen().sec!==g[1] && SY){ cleanURL(); return; }
+    joinGeneral(g[1]); return;
+  }
+  if(/^#equipo=/.test(location.hash)){ cleanURL(); alert("El link del equipo está incompleto. Pide que te lo vuelvan a enviar."); return; }
+  if(!location.hash && IOS && !STANDALONE && SY && SY.gen && getGen()) history.replaceState(null,"","#equipo="+getGen().sec);
   if(!/^#unirse2?=/.test(location.hash)) return;
   const d=parseInvite(location.hash);
   if(!d){ cleanURL(); alert("El link de invitación está incompleto o no es válido. Pide que te lo vuelvan a enviar."); return; }
@@ -2321,13 +2331,130 @@ function checkJoin(){
 }
 window.addEventListener("hashchange", checkJoin);
 
+/* ============ Link general: un solo link para todo el equipo, los tres servicios, sin clave ============
+   El link lleva un secreto al azar (128 bits) en la parte "#", que el navegador nunca envía al servidor de la página.
+   Con él se abre un "directorio" cifrado que tiene las llaves de cada servicio. El dueño puede cambiar el link. */
+const GEN_KEY="pasevisita.gen", GEN_RE=/#equipo=([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/, GEN_NAME="🔗 Link general";
+const getGen=()=>readLS(GEN_KEY);
+const readSY=id=>id===SVC?SY:readLS("pasevisita.sync"+sfx(id));
+function writeSY(id,rec){ if(id===SVC){ SY=rec; cryptoKey=null; saveSY(); } else localStorage.setItem("pasevisita.sync"+sfx(id),JSON.stringify(rec)); }
+const newSY=x=>({since:"",pushed:{},lastOk:0,err:"",...x});
+const aesJwk=k=>({kty:"oct",k,alg:"A256GCM",ext:true,key_ops:["encrypt","decrypt"]});
+const genTok=(sec,id)=>sha256hex(sec+"/tok/"+id), genURL=sec=>location.origin+location.pathname+"#equipo="+sec;
+async function genSec(own,n){ return buf2b64((await crypto.subtle.digest("SHA-256",enc.encode(own+"/general/"+n))).slice(0,16)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+async function genDir(sec){ return {vault:await sha256hex(sec+"/dir"), tok:await genTok(sec,"dir"),
+  key:await crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",enc.encode(sec+"/key")),{name:"AES-GCM"},false,["encrypt","decrypt"])}; }
+async function genMake(){ // el dueño ya tiene los tres servicios activos aquí; crea el link o recupera el que está vigente
+  const ids=Object.keys(SERVICES), recs=Object.fromEntries(ids.map(id=>[id,readSY(id)])), M=recs.m, lists={};
+  for(const id of ids){ await rpc("pv_claim",{p_vault:recs[id].vault,p_owner:recs[id].own}); recs[id].claimed=true; writeSY(id,recs[id]);
+    lists[id]=await rpc("pv_member_list",{p_vault:recs[id].vault,p_owner:recs[id].own})||[]; }
+  let n=1, sec, hit;
+  for(;;n++){ sec=await genSec(M.own,n); const h=await sha256hex(await genTok(sec,"m")); hit=lists.m.find(x=>x.id===h); if(!hit||hit.active) break; }
+  if(!hit){
+    const D=await genDir(sec), dOwn=await sha256hex(M.own+"/dir/"+n), iv=crypto.getRandomValues(new Uint8Array(12));
+    await rpc("pv_claim",{p_vault:D.vault,p_owner:dOwn});
+    const dl=await rpc("pv_member_list",{p_vault:D.vault,p_owner:dOwn})||[];
+    if(!dl.length) await rpc("pv_member_add",{p_vault:D.vault,p_owner:dOwn,p_token:D.tok,p_name:GEN_NAME});
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},D.key,enc.encode(JSON.stringify({s:Object.fromEntries(ids.map(id=>[id,{v:recs[id].vault,k:recs[id].jwk.k}]))})));
+    await rpc("pv_push2",{p_vault:D.vault,p_auth:dOwn,p_items:[{id:"dir",updated:Date.now(),deleted:false,iv:buf2b64(iv),data:buf2b64(ct)}]});
+    for(const id of ["h","p","m"]){ // Mujeres al final: si algo falla a medias, al reintentar se completa
+      const t=await genTok(sec,id), h=await sha256hex(t);
+      if(!lists[id].some(x=>x.id===h)) await rpc("pv_member_add",{p_vault:recs[id].vault,p_owner:recs[id].own,p_token:t,p_name:GEN_NAME});
+    }
+  }
+  localStorage.setItem(GEN_KEY,JSON.stringify({sec,n,own:true}));
+}
+function openShare(){
+  const g=getGen(), M=readSY("m");
+  if(g){
+    const url=genURL(g.sec); window.__gen={url,text:"Te comparto la app de Pase de Visita. Abre este link (en Safari si es iPhone) y ya quedas conectado:"};
+    sheet(`<h2>📤 Compartir con el equipo</h2>
+      <div class="info">Es <b>un solo link para todos</b>. Quien lo abra entra directo, sin clave, y puede ver y editar los pacientes de los tres servicios.</div>
+      <button class="opt primary" onclick="shareGen()">📤 Enviar (WhatsApp, mensaje…)</button>
+      <button class="opt" onclick="copyText(window.__gen.text+'\\n'+window.__gen.url)">📋 Copiar link</button>
+      <p>⚠ El link es la llave de los pacientes: mándalo solo a gente del equipo.</p>
+      ${g.own?`<button class="opt danger" onclick="genRotate()">🔄 Cambiar el link<small>Úsalo si llegó a quien no debía. El link actual deja de funcionar para todos</small></button>`:""}
+      <button class="opt" onclick="closeSheet()">Cerrar</button>`);
+    return;
+  }
+  if(!M || M.mem){ sheet(`<h2>📤 Compartir con el equipo</h2><div class="info">${M?"El link general lo crea el dueño de la app. Pídeselo: es el mismo para todos.":"Si alguien ya te mandó el link, ábrelo o pégalo aquí. Si eres el dueño, primero entra a Cirugía de Mujeres y activa ☁︎ con tu clave."}</div>
+      <button class="opt primary" onclick="openPaste()">🔗 Pegar el link del equipo</button><button class="opt" onclick="closeSheet()">Cerrar</button>`); return; }
+  sheet(`<h2>📤 Crear el link del equipo</h2>
+    <div class="info">Será <b>un solo link</b> para los tres servicios. Quien lo abra entra directo: <b>sin clave y sin invitación</b>.<br><br>Solo tú, como dueño, escribes tu <b>clave de sincronización</b> esta vez para crearlo.</div>
+    <div class="field"><label>Tu clave de sincronización</label><input id="gpw" type="password" autocomplete="current-password"></div>
+    <button class="opt primary" id="gGo" onclick="genCreate()">Crear link del equipo</button>
+    <button class="opt" onclick="closeSheet()">Cancelar</button>`);
+}
+function shareGen(){ const g=window.__gen; if(navigator.share) navigator.share({title:"Pase de Visita",text:g.text,url:g.url}).catch(()=>{}); else copyText(g.text+"\n"+g.url); }
+async function genCreate(){
+  const pw=$("#gpw").value, btn=$("#gGo"); if(!pw) return;
+  if(!navigator.onLine){ alert("Necesitas internet para crear el link."); return; }
+  btn.disabled=true; btn.textContent="Creando…";
+  try{
+    const dm=await deriveSync(pw,"m");
+    if(dm.vault!==readSY("m").vault) throw new Error("clave");
+    for(const id of Object.keys(SERVICES)){
+      const rec=readSY(id); if(rec && rec.own) continue;
+      const d=id==="m"?dm:await deriveSync(pw,id);
+      if(rec && rec.vault!==d.vault) throw new Error("otra:"+SERVICES[id].n);
+      if(rec){ rec.own=d.own; delete rec.mem; rec.needPass=false; writeSY(id,rec); } else writeSY(id,newSY({vault:d.vault,jwk:d.jwk,own:d.own}));
+    }
+    await genMake(); syncNow(); render(); openShare();
+  }catch(e){
+    const m=String(e.message||e);
+    alert(m==="clave"?"Esa no es la clave de sincronización de Cirugía de Mujeres.":m.startsWith("otra:")?`${m.slice(5)} está conectado con otra clave en este dispositivo. Entra a ese servicio, abre 👥 Equipo, confirma su clave y vuelve a intentar.`:"No se pudo crear el link: "+m+"\nRevisa tu conexión e intenta de nuevo.");
+    btn.disabled=false; btn.textContent="Crear link del equipo";
+  }
+}
+async function genRotate(){
+  const g=getGen(); if(!g||!g.own) return;
+  if(!confirm("¿Cambiar el link del equipo?\n\nTodos los que entraron con el link actual pierden el acceso, y los pacientes se borran de sus teléfonos hasta que abran el link nuevo. Lo que ya se sincronizó no se pierde.")) return;
+  toast("Cambiando el link…");
+  try{
+    for(const id of ["h","p","m"]){ const y=readSY(id); await rpc("pv_member_set",{p_vault:y.vault,p_owner:y.own,p_id:await sha256hex(await genTok(g.sec,id)),p_active:false}); }
+    const D=await genDir(g.sec), dOwn=await sha256hex(readSY("m").own+"/dir/"+g.n);
+    await rpc("pv_member_set",{p_vault:D.vault,p_owner:dOwn,p_id:await sha256hex(D.tok),p_active:false});
+    await genMake(); openShare(); toast("Listo: este es el link nuevo");
+  }catch(e){ alert("No se pudo cambiar por completo: "+(e.message||e)+"\nIntenta de nuevo con mejor señal."); }
+}
+let joining=false;
+async function joinGeneral(sec){
+  if(joining) return;
+  const ids=Object.keys(SERVICES);
+  if(getGen()?.sec===sec && ids.every(readSY)) { if(!IOS||STANDALONE) cleanURL(); return; }
+  if(!navigator.onLine){ toast("Sin internet: te conectas al equipo en cuanto vuelva la señal"); return; }
+  joining=true; toast("Conectando al equipo…");
+  try{
+    const D=await genDir(sec), rows=await rpc("pv_pull2",{p_vault:D.vault,p_auth:D.tok,p_since:"1970-01-01T00:00:00Z",p_limit:5}), row=(rows||[]).find(x=>x.id==="dir");
+    if(!row) throw new Error("sin_acceso");
+    const dir=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b642buf(row.iv)},D.key,b642buf(row.data)))).s;
+    if(saveTimer) persist();
+    for(const id of ids){
+      const x=dir[id], rec=readSY(id); if(!x) continue;
+      if(rec && rec.vault===x.v){ if(rec.gen){ rec.mem=await genTok(sec,id); writeSY(id,rec); } continue; } // link nuevo, mismo equipo
+      const st=id===SVC?S:readLS("pasevisita.v1"+sfx(id)), n=st?Object.keys(st.patients||{}).length+(st.altas||[]).length:0;
+      if((n||rec) && !confirm(`${SERVICES[id].n}: este dispositivo ya tiene ${n} paciente(s)${rec?" y está conectado a otra cuenta":" sin conectar"}.\n\nSi aceptas, también se compartirán con el equipo.\n\n¿Conectar este servicio?`)) continue;
+      writeSY(id,newSY({vault:x.v,jwk:aesJwk(x.k),mem:await genTok(sec,id),memName:"",gen:true}));
+    }
+    localStorage.setItem(GEN_KEY,JSON.stringify({sec, ...(readSY("m")?.own&&getGen()?.sec===sec?getGen():{})}));
+    if(IOS && !STANDALONE) history.replaceState(null,"","#equipo="+sec); else cleanURL(); // en Safari se queda, para que el icono la lleve
+    setSync("idle"); await syncNow(); render(); toast("¡Listo! Ya estás en el equipo");
+  }catch(e){
+    if(e.message==="sin_acceso"){ cleanURL(); alert("Este link ya no funciona o está incompleto. Pide el link actual del equipo."); }
+    else alert("No se pudo conectar al equipo. Revisa tu internet y vuelve a abrir la app.");
+  }finally{ joining=false; }
+}
+window.addEventListener("online", ()=>{ const m=location.hash.match(GEN_RE); if(m) joinGeneral(m[1]); });
+
 /* --- Icono en la pantalla de inicio --- */
 const CARD_KEY="pasevisita.nocard"+sfx(SVC);
 function linkCard(){
   let off=null; try{ off=localStorage.getItem(CARD_KEY); }catch(e){}
   if(off) return "";
-  if(!SY && (STANDALONE || SVC!=="m")) return `<div class="linkbox"><b>☁︎ ${esc(S.servicio)} todavía no está conectado aquí.</b><br>Mientras no lo conectes, no recibe los pacientes ni los cambios del equipo. Se hace una sola vez.
-    <div class="lb-b"><button onclick="openPaste()">🔗 Tengo un link de invitación</button><button onclick="openSync()">🔑 Soy el dueño: poner mi clave</button><button onclick="hideCard()">Ahora no</button></div></div>`;
+  if(!SY) return `<div class="linkbox"><b>☁︎ ${esc(S.servicio)} todavía no está conectado aquí.</b><br>Mientras no lo conectes, no recibe los pacientes ni los cambios del equipo. Abre el link que te mandaron o pégalo aquí; se hace una sola vez.
+    <div class="lb-b"><button onclick="openPaste()">🔗 Pegar el link del equipo</button><button onclick="openSync()">🔑 Soy el dueño</button><button onclick="hideCard()">Ahora no</button></div></div>`;
+  if(SY && SY.gen && IOS && !STANDALONE) return `<div class="linkbox"><b>📲 Ponla en tu pantalla de inicio</b><br>Aquí en Safari toca <b>Compartir</b> (el cuadro con la flecha) → <b>Agregar a inicio</b>. El icono se conecta solo la primera vez que lo abras con internet.
+    <div class="lb-b"><button onclick="hideCard()">Ya lo hice</button></div></div>`;
   if(SY && SY.mem && IOS && !STANDALONE) return `<div class="linkbox"><b>📲 ¿Usas la app desde un icono en tu pantalla de inicio?</b><br>El icono se conecta aparte de Safari. Se hace una sola vez.
     <div class="lb-b"><button onclick="openInstall()">Ver cómo</button><button onclick="hideCard()">Ya lo hice</button></div></div>`;
   return "";
@@ -2336,12 +2463,13 @@ function hideCard(){ try{ localStorage.setItem(CARD_KEY,"1"); }catch(e){} render
 let instHash=false;
 function openInstall(){
   if(!SY || !SY.mem) return;
+  if(SY.gen && getGen()){ openShare(); return; }
   const url=inviteURL({t:SY.mem,n:SY.memName||""}); window.__my=url;
   sheet(`<h2>📲 Ponla en tu pantalla de inicio</h2>
     ${IOS&&!STANDALONE?`<div class="info"><b>Si todavía no tienes el icono</b> (deja abierta esta ventana):</div>
     <ol><li>Toca <b>Compartir</b> en Safari (el cuadro con la flecha hacia arriba).</li><li>Elige <b>Agregar a inicio</b> y toca <b>Agregar</b>.</li><li>Abre el icono nuevo y toca <b>Aceptar</b> en la invitación.</li></ol>`:""}
     <div class="info"><b>${IOS?"Si ya tienes el icono":"En otro dispositivo tuyo"}</b>:</div>
-    <ol><li>Toca aquí <b>Copiar mi link</b>.</li><li>Abre la app desde el icono.</li><li>Toca <b>Tengo un link de invitación</b> y pégalo. También está en ☁︎.</li></ol>
+    <ol><li>Toca aquí <b>Copiar mi link</b>.</li><li>Abre la app desde el icono.</li><li>Toca <b>Pegar el link del equipo</b> y pégalo. También está en ☁︎.</li></ol>
     <button class="opt primary" onclick="copyText(window.__my)">📋 Copiar mi link</button>
     <p>⚠ Este link es solo tuyo: no lo compartas con otras personas.</p>
     <button class="opt" onclick="closeSheet()">Cerrar</button>`);
@@ -2349,7 +2477,7 @@ function openInstall(){
 }
 function openPaste(){
   sheet(`<h2>🔗 Conectar con mi link</h2>
-    <div class="info">Copia el link de invitación que te mandaron (mantén presionado el mensaje y toca Copiar) y pégalo aquí.</div>
+    <div class="info">Copia el link que te mandaron (mantén presionado el mensaje y toca Copiar) y pégalo aquí.</div>
     <button class="opt primary" onclick="pasteInvite()">📋 Pegar y conectar</button>
     <div class="field"><label>O pégalo a mano</label><textarea id="invTxt" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div>
     <button class="opt" onclick="useInvite($('#invTxt').value)">Conectar</button>
@@ -2360,6 +2488,8 @@ async function pasteInvite(){
   useInvite(t);
 }
 function useInvite(t){
+  const g=String(t||"").match(GEN_RE);
+  if(g){ if(!navigator.onLine){ alert("Necesitas internet para conectarte la primera vez."); return; } closeSheet(); joinGeneral(g[1]); return; }
   const d=parseInvite(t); if(!d){ alert("Eso no es un link de invitación completo. Copia el mensaje entero e intenta de nuevo."); return; }
   if(!navigator.onLine){ alert("Necesitas internet para conectarte la primera vez."); return; }
   closeSheet(); history.replaceState(null,"",location.pathname+location.search+d.hash); checkJoin();
