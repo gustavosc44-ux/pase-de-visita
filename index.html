@@ -48,10 +48,10 @@ button:disabled{opacity:.4;cursor:default}
 .bar h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .svcbtn{border:0;background:transparent;padding:2px 8px 4px 0;font-size:13px;font-weight:650;color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* color de cada departamento */
-:root[data-svc=h],.dep-h{--accent:#1d5fbf;--accent-soft:#dbe8fb;--d1:#2f7be0;--d2:#164a99}
-:root[data-svc=p],.dep-p{--accent:#b4430c;--accent-soft:#fde6d8;--d1:#e0702a;--d2:#a33b08}
+:root[data-svc=h],.dep-h{--accent:#1d5fbf;--accent-soft:#dbe8fb;--d1:#2a6fd0;--d2:#164a99}
+:root[data-svc=p],.dep-p{--accent:#b4430c;--accent-soft:#fde6d8;--d1:#c2560f;--d2:#a33b08}
 :root[data-svc=u],.dep-u{--accent:#6d28d9;--accent-soft:#e9e0fb;--d1:#8b4ff0;--d2:#5419b0}
-:root,.dep-m{--d1:#149a8d;--d2:#0b5a54}
+:root,.dep-m{--d1:#0f8175;--d2:#0b5a54}
 @media (prefers-color-scheme: dark){
   :root[data-svc=h]{--accent:#7db5ff;--accent-soft:#16304f} :root[data-svc=p]{--accent:#fdb07a;--accent-soft:#452512} :root[data-svc=u]{--accent:#c3adff;--accent-soft:#2f2152}
 }
@@ -322,6 +322,94 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 .scan-tbl input{width:100%}
 .scan-src td{font-size:11px;color:var(--muted);padding:0 4px 8px}
 .ocr-text{white-space:pre-wrap;font-size:11px;max-height:200px;overflow:auto;background:var(--surface2);padding:8px;border-radius:8px}
+
+/* ===== v19: estilo "vidrio" (inspirado en macOS Golden Gate). Vidrio solo en barras y menús; los datos van sobre fondo claro y firme ===== */
+:root{--radius:20px;--card:rgba(255,255,255,.86);--glass:rgba(255,255,255,.74);--edge:rgba(255,255,255,.85);--hair:rgba(20,32,31,.08);--wash:.2;
+  --shadow:0 1px 2px rgba(16,30,40,.05),0 10px 24px -14px rgba(16,30,40,.28);--spring:cubic-bezier(.2,.85,.3,1.15)}
+@media (prefers-color-scheme: dark){:root{--card:rgba(30,38,40,.86);--glass:rgba(24,31,33,.74);--edge:rgba(255,255,255,.12);--hair:rgba(255,255,255,.09);--wash:.3;--shadow:0 10px 24px -14px rgba(0,0,0,.7)}}
+body{background:transparent;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:var(--wash);pointer-events:none;
+  background:radial-gradient(90% 46% at 100% 0,var(--d1),transparent 72%),radial-gradient(80% 42% at 0 38%,var(--d2),transparent 70%),radial-gradient(90% 40% at 90% 100%,var(--d1),transparent 72%)}
+body.ini::before{background:radial-gradient(80% 42% at 0 20%,#2f7be0,transparent 70%),radial-gradient(80% 42% at 100% 12%,#149a8d,transparent 70%),radial-gradient(80% 42% at 0 90%,#e0702a,transparent 70%),radial-gradient(80% 42% at 100% 92%,#8b4ff0,transparent 70%)}
+.bar,.bottomnav,.jump,.overlay{-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7)}
+.bar{background:var(--glass);border-bottom:1px solid var(--hair)}
+.bar h1{letter-spacing:-.015em}
+.bar h1 .svcbtn{display:block;font-size:17.5px;font-weight:750;color:var(--text);padding:0;letter-spacing:-.015em;text-align:left;white-space:nowrap}
+.bar h1 .svcbtn i{font-style:normal;color:var(--accent);font-size:14px}
+.ibtn{border-radius:50%;padding:0;width:40px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair)}
+#syncBtn{width:auto;border-radius:20px}
+.viewer .ibtn{width:auto;border-radius:20px;padding:0 14px}
+.dep-home{color:#fff;background:linear-gradient(150deg,var(--d1),var(--d2));box-shadow:0 4px 10px -4px var(--d2)}
+main{padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
+/* barra de abajo flotante */
+.bottomnav{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom)*.6 + 12px);width:min(calc(100% - 24px),480px);padding:6px;gap:4px;
+  background:var(--glass);border:1px solid var(--edge);border-radius:28px;box-shadow:0 14px 34px -12px rgba(10,20,30,.42),inset 0 0 0 1px var(--hair)}
+.bottomnav button{background:transparent;border-radius:22px;height:50px;color:var(--muted)}
+.bottomnav.home button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11.5px;font-weight:650;position:relative}
+.bottomnav.home svg{width:23px;height:23px}
+.bottomnav:not(.home) button{color:var(--accent)}
+.bottomnav button.on{background:var(--accent-soft);color:var(--accent)}
+.nb{position:absolute;top:2px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:#c8281a;color:#fff;font-size:11px;font-weight:750;line-height:18px}
+/* encabezado del departamento y del paciente */
+.dhero{position:relative;border-radius:26px;padding:16px;margin-bottom:12px;color:#fff;background:linear-gradient(140deg,var(--d1),var(--d2));box-shadow:0 14px 28px -18px var(--d2);display:flex;align-items:center;gap:14px;overflow:hidden}
+.dhero::after,.sum-head::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.12)}
+.ring{position:relative;flex:none;width:78px;height:78px} .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke:rgba(255,255,255,.24)} .ring circle+circle{stroke:#fff;stroke-linecap:round;transition:stroke-dasharray .5s ease}
+.ring span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:23px;font-weight:800;line-height:1} .ring small{font-size:10.5px;font-weight:600;margin-top:2px}
+.dh-t{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2} .dh-s{font-size:13.5px;margin-top:2px}
+.dh-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dh-c button{border:0;color:#fff;background:rgba(0,0,0,.2);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:650;transition:transform .12s} .dh-c button:active{transform:scale(.95)}
+.search-w{position:relative;margin-bottom:12px} .search-w svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search{margin:0;border:1px solid var(--hair);background:var(--card);border-radius:22px;padding:11px 14px 11px 40px;box-shadow:var(--shadow)}
+.search:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.grid-h{font-size:16px;font-weight:750;color:var(--text);letter-spacing:-.01em;margin:10px 4px 0;display:flex;align-items:baseline;gap:7px} .grid-h small{font-size:13px;font-weight:600;color:var(--muted)}
+.chip{background:var(--card)}
+/* tarjeta de cama */
+.bed{background:var(--card);border:1px solid var(--hair);padding:12px;min-height:136px;gap:5px}
+.bed .num{gap:8px;font-size:13px;font-weight:700;margin-bottom:2px}
+.bn{min-width:34px;height:34px;padding:0 6px;border-radius:12px;background:linear-gradient(150deg,var(--d1),var(--d2));color:#fff;font-size:16px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.bed .name{font-size:16px;font-weight:700;letter-spacing:-.01em} .bed .dx{font-size:13.5px;line-height:1.3}
+.tags{gap:5px;padding-top:5px} .tag{border-radius:999px;padding:3px 8px} .tag.pend{background:var(--warn-soft);color:var(--warn)}
+@media (hover:hover){.bed:hover{transform:translateY(-2px)}}
+.free{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-bottom:6px}
+.free button{border:1px solid var(--hair);background:var(--card);border-radius:16px;min-height:58px;padding:6px 4px;font-weight:750;font-size:16px;color:var(--text);transition:transform .12s}
+.free button small{display:block;font-size:11.5px;font-weight:650;color:var(--accent)} .free button.iso small{color:var(--iso)}
+.free button:active{transform:scale(.94)}
+.nada{text-align:center;background:var(--card);border-radius:var(--radius);padding:22px 16px;color:var(--muted);font-size:15px;grid-column:1/-1} .nada b{display:block;color:var(--text);font-size:17px;margin-bottom:3px}
+/* resumen y pendientes */
+
+.bed-row{background:var(--card);border-color:var(--hair);padding:14px}
+.bed-link{align-items:center;padding-bottom:10px} .bed-link .num{background:linear-gradient(150deg,var(--d1),var(--d2));color:#fff;border-radius:12px;padding:6px 10px;font-size:13.5px} .bed-link .name{font-size:16px;font-weight:700}
+.q-line{border-color:var(--hair);padding:7px 0} .q-line .k{color:var(--accent)}
+/* ficha */
+.sum-head{position:relative;border:0;border-radius:26px;padding:18px 16px 16px;color:#fff;background:linear-gradient(140deg,var(--d1),var(--d2));box-shadow:0 14px 28px -18px var(--d2)}
+.sum-head .big{font-size:24px;font-weight:800;letter-spacing:-.02em} .sum-head .meta{color:#fff}
+.sum-head .actions{position:relative;z-index:1} .sum-head .actions button,.sum-head .actions .actbtn{background:rgba(255,255,255,.94);color:var(--d2);border-radius:18px;padding:10px;text-align:center}
+.facts{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.sum-head .alg-chip{display:block;width:fit-content;max-width:100%;margin-top:10px;background:#fff;color:#b42318;border-radius:14px;padding:7px 12px;font-size:15px;font-weight:750}
+.facts div{flex:1 0 auto;min-width:72px;background:rgba(0,0,0,.2);border-radius:15px;padding:8px 11px;font-size:11.5px;font-weight:600;white-space:nowrap} .facts b{display:block;font-size:19px;font-weight:800;line-height:1.15}
+.sum-sec,.card{background:var(--card);border-color:var(--hair);box-shadow:var(--shadow)}
+.sum-sec{padding:14px;margin-bottom:12px} .sum-sec h3{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:750;text-transform:none;letter-spacing:-.01em;color:var(--text);margin-bottom:9px}
+.si{flex:none;width:30px;height:30px;border-radius:10px;background:var(--accent-soft);display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+.card>summary{padding:13px 14px;font-size:16.5px;letter-spacing:-.01em}
+.tabs{background:var(--card);border-radius:22px;padding:4px;box-shadow:inset 0 0 0 1px var(--hair)} .tabs button{border-radius:18px;padding:10px} .tabs button.on{background:var(--accent);color:#fff}
+.jump{background:var(--glass);border-radius:0 0 18px 18px} .jump button{background:var(--card);border-color:var(--hair);padding:8px 13px}
+.field input,.field textarea,.field select{border-radius:13px} .sub,.go-box,.op-box,.case-item{border-radius:16px}
+.addbtn,.scanbtn,.bigbtn,.del,.linkbox button,.warnbox,.info{border-radius:15px} .linkbox{border-radius:20px;padding:14px}
+.thumb{border-radius:14px}
+/* menús */
+.overlay{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);background:rgba(10,20,28,.36)}
+.sheet{border-radius:30px 30px 0 0;padding-top:10px} .sheet::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{font-size:21px;font-weight:800;letter-spacing:-.02em} .sheet .opt{border-radius:17px}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:30px;padding-bottom:18px}.sheet::before{display:none}}
+.toast{border-radius:22px;bottom:calc(env(safe-area-inset-bottom) + 92px);box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+@media (prefers-color-scheme: dark){.tabs button.on{color:#0d1716}}
+@media (prefers-reduced-transparency: reduce){:root{--card:var(--surface);--glass:var(--surface)}.bar,.bottomnav,.jump,.overlay{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion: no-preference){
+  #app.enter>*{animation:rise .36s var(--spring) backwards} #app.enter>:nth-child(2){animation-delay:.04s} #app.enter>:nth-child(3){animation-delay:.08s} #app.enter>:nth-child(n+4){animation-delay:.11s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+}
+@media print{body::before{display:none}}
 </style>
 </head>
 <body>
@@ -347,7 +435,7 @@ label.bigbtn{display:block;text-align:center;cursor:pointer}
 <script>
 "use strict";
 /* ============ Datos (solo en este dispositivo) ============ */
-const APP_VERSION = "18 · 29 dic";
+const APP_VERSION = "19 · 29 dic";
 const DEFAULT_BEDS = ["1","2","3","3A","4","5","6","7","7A","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"];
 const range=(n,pre="")=>Array.from({length:n},(_,i)=>pre+(i+1));
 /* Servicios: cada uno tiene sus propios pacientes, imágenes, sincronización y equipo; nada se mezcla.
@@ -565,7 +653,9 @@ function blankPatient(){
 let view = {name:"inicio"}; // inicio (departamentos) · home (camas) · patient
 let query = "";
 let homeTab = "camas", homeY = 0; // camas · resumen · pend
-function go(v){ view=v; render(); window.scrollTo(0,0); }
+let enterT=0;
+function enter(){ const a=$("#app"); a.classList.remove("enter"); void a.offsetWidth; a.classList.add("enter"); clearTimeout(enterT); enterT=setTimeout(()=>a.classList.remove("enter"),650); }
+function go(v){ view=v; render(); if(v.name!=="inicio") enter(); window.scrollTo(0,0); }
 window.addEventListener("popstate", ()=>{
   if($("#viewerHost").innerHTML){ $("#viewerHost").innerHTML=""; renderPatient(); return; }
   if(!$("#report").classList.contains("hidden")){ closeReport(); return; }
@@ -612,7 +702,7 @@ function renderHome(){
   const nav=$("#bottomnav"); nav.className="bottomnav home"; nav.innerHTML=homeNavHTML();
   $("#bar").innerHTML = `
     <button class="ibtn dep-home" onclick="goInicio()" aria-label="Volver a los departamentos">${svcIcon(SVC)}</button>
-    <h1>Pase de visita<small><button class="svcbtn" onclick="openServices()" aria-label="Cambiar de servicio">${esc(S.servicio)} ▾</button></small></h1>
+    <h1><button class="svcbtn" onclick="openServices()" aria-label="${esc(S.servicio)}. Cambiar de departamento">${esc(S.servicio)} <i>▾</i></button><small>${new Date().toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}</small></h1>
     <span class="save ok" id="saveLbl"></span><button class="ibtn" id="syncBtn" onclick="openSync()" aria-label="Sincronización" style="min-width:36px;padding:0 8px">☁︎</button>
     <button class="ibtn" onclick="openMenu()" aria-label="Menú">☰</button>`;
   if(homeTab!=="camas"){
@@ -627,36 +717,35 @@ function renderHome(){
     backupWarn = `<div class="warnbox">💾 ${daysNoBackup===null?"Aún no tienes una copia de respaldo.":"Último respaldo hace "+daysNoBackup+" día(s)."}
       <button onclick="openBackup()">¿Cómo respaldo?</button></div>`;
   }
-  const cams=S.beds.filter(isCam), firstCam=cams[0], occC=cams.filter(b=>S.patients[b]).length;
-  const cards = S.beds.map(b=>{
+  const cams=S.beds.filter(isCam), occC=cams.filter(b=>S.patients[b]).length;
+  const cards = S.beds.filter(b=>S.patients[b]).map(b=>{
     const p = S.patients[b];
-    if(q){
-      if(!p) return "";
-      const hay = [bedName(b),p.nombre,p.registro,p.icActual,p.icIngreso].join(" ").toLowerCase();
-      if(!hay.includes(q)) return "";
-    }
-    const isoTag = isIso(b) ? `<span class="tag iso">AISL</span>` : "";
-    const head = !q && b===firstCam ? `<div class="grid-h">Camillas</div>` : "";
-    if(!p) return head+`<button class="bed empty" onclick="newPatient('${esc(b)}')"><div class="num">${bedL(b)} ${isoTag}</div><div style="font-size:13px">+ Ingresar</div></button>`;
-    const d = daysSince(p.fechaIngreso);
-    const tags = [];
+    if(q && ![bedName(b),p.nombre,p.registro,p.icActual,p.icIngreso].join(" ").toLowerCase().includes(q)) return "";
+    const d = daysSince(p.fechaIngreso), np=pendOpen(p).length, tags = [];
     if(d!=null) tags.push(`<span class="tag">Día ${d} hosp.</span>`);
     (p.atb||[]).filter(a=>hasText(a.nombre)&&!a.susp).forEach(a=>{
       const n=atbDay(a.inicio); tags.push(`<span class="tag atb">${esc(a.nombre.split(" ")[0])}${n!=null&&n>=0?" D"+n:""}</span>`);
     });
     if(hasAllergy(p)) tags.push(`<span class="tag alg">⚠ Alergia</span>`);
+    if(np) tags.push(`<span class="tag pend">${np} pendiente${np>1?"s":""}</span>`);
     if((p.imgs||[]).length) tags.push(`<span class="tag">📷 ${p.imgs.length}</span>`);
-    return head+`<button class="bed" onclick="pushPatient('${esc(b)}','resumen')">
-      <div class="num">${bedL(b)} ${isoTag}</div>
+    return `<button class="bed" onclick="pushPatient('${esc(b)}','resumen')">
+      <div class="num"><span class="bn">${esc(isCam(b)?b.slice(1):b)}</span>${isCam(b)?"Camilla":"Cama"}${isIso(b)?` <span class="tag iso">AISL</span>`:""}</div>
       <div class="name">${esc(p.nombre||"(sin nombre)")}${p.edad?`<span style="font-weight:400;color:var(--muted)"> · ${esc(/^\s*\d+\s*$/.test(p.edad)?p.edad+"a":p.edad)}</span>`:""}</div>
       <div class="dx">${esc(p.icActual||p.icIngreso||"")}</div>
       <div class="tags">${tags.join("")}</div></button>`;
   }).join("");
+  const libres=S.beds.filter(b=>!S.patients[b]), lC=libres.filter(isCam), lB=libres.filter(b=>!isCam(b)), nP=occupiedBeds().reduce((n,b)=>n+pendOpen(S.patients[b]).length,0);
+  const freeH=(t,l)=>l.length?`<div class="grid-h" style="margin:18px 4px 9px">${t} <small>${l.length} · toca una para ingresar</small></div>
+    <div class="free">${l.map(b=>`<button class="${isIso(b)?"iso":""}" onclick="newPatient('${esc(b)}')" aria-label="Ingresar en ${bedL(b).toLowerCase()}">${esc(isCam(b)?b.slice(1):b)}<small>${isIso(b)?"+ Aislam.":"+ Ingresar"}</small></button>`).join("")}</div>`:"";
   $("#app").innerHTML = `
+    <div class="dhero"><div class="ring" role="img" aria-label="${occ} de ${S.beds.length} ocupadas"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/>${occ?`<circle cx="40" cy="40" r="34" pathLength="100" stroke-dasharray="${Math.round(occ/S.beds.length*100)} 100"/>`:""}</svg><span>${occ}<small>de ${S.beds.length}</small></span></div>
+      <div><div class="dh-t">${occ?`${occ} paciente${occ>1?"s":""}`:"Sin pacientes"}</div><div class="dh-s">${occ-occC}/${S.beds.length-cams.length} camas${cams.length?` · ${occC}/${cams.length} camillas`:""} ocupadas</div>
+      <div class="dh-c"><button onclick="setHomeTab('pend')">✅ ${nP} pendiente${nP===1?"":"s"}</button>${libres.length?`<button onclick="document.getElementById('libres').scrollIntoView({behavior:'smooth'})">🛏 ${libres.length} libre${libres.length===1?"":"s"}</button>`:""}</div></div></div>
     ${linkCard()}${backupWarn}
-    <input class="search" type="search" placeholder="Buscar paciente, cama o diagnóstico…" value="${esc(query)}" oninput="query=this.value;renderHomeGrid()">
-    <div class="stats"><span class="chip">${occ-occC}/${S.beds.length-cams.length} camas ocupadas</span>${cams.length?`<span class="chip">${occC}/${cams.length} camillas</span>`:""}<span class="chip">${new Date().toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}</span></div>
-    <div class="grid" id="grid">${cards || '<p class="empty-note">Sin resultados</p>'}</div>
+    <div class="search-w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input class="search" type="search" placeholder="Buscar paciente, cama o diagnóstico…" value="${esc(query)}" oninput="query=this.value;renderHomeGrid()"></div>
+    <div class="grid" id="grid">${cards || (q?'<div class="nada"><b>Sin resultados</b>Prueba con otro nombre, cama o diagnóstico.</div>':'<div class="nada"><b>Todavía no hay pacientes aquí</b>Toca una cama libre para ingresar al primero.</div>')}</div>
+    <div id="libres" style="scroll-margin-top:70px">${q?"":freeH("Camas libres",lB)+freeH("Camillas libres",lC)}</div>
     <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:18px">Versión ${APP_VERSION}</p>`;
 }
 function renderHomeGrid(){
@@ -669,9 +758,12 @@ function newPatient(bed){ S.patients[bed]=blankPatient(); save(); pushPatient(be
 function homeNavHTML(){
   const n=occupiedBeds().reduce((a,b)=>a+pendOpen(S.patients[b]).length,0);
   const b=(id,t)=>`<button class="${homeTab===id?"on":""}" ${homeTab===id?'aria-current="page"':""} onclick="setHomeTab('${id}')">${t}</button>`;
-  return b("camas","🛏 Camas")+b("resumen","📋 Resumen")+b("pend",`✅ Pendientes${n?` (${n})`:""}`);
+  const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return b("camas",ic('<path d="M3 18.5V6M3 15.5h18v3M21 15.5v-2.8a3 3 0 0 0-3-3h-7v5.8"/><circle cx="7" cy="11.5" r="1.9"/>')+"Camas")
+    +b("resumen",ic('<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9.5 2.8h5v2.6h-5zM9 11h6M9 15h6"/>')+"Resumen")
+    +b("pend",ic('<circle cx="12" cy="12" r="9"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/>')+"Pendientes"+(n?`<span class="nb">${n}</span>`:""));
 }
-function setHomeTab(t){ homeTab=t; renderHome(); paintSync(); window.scrollTo(0,0); }
+function setHomeTab(t){ homeTab=t; renderHome(); paintSync(); enter(); window.scrollTo(0,0); }
 function bedHead(b,p){
   const d=daysSince(p.fechaIngreso);
   return `<button class="bed-link" onclick="pushPatient('${esc(b)}','resumen')"><span class="num">${bedL(b)}</span>
@@ -742,11 +834,13 @@ function renderPatient(){
   if(view.tab==="editar") document.querySelectorAll("textarea").forEach(autosize);
   fillImgs($("#app")); paintSync();
 }
-function setTab(t){ view.tab=t; renderPatient(); window.scrollTo(0,0); }
-function switchBed(b){ if(!b) return; view.bed=b; renderPatient(); window.scrollTo(0,0); }
+function setTab(t){ view.tab=t; renderPatient(); enter(); window.scrollTo(0,0); }
+function switchBed(b){ if(!b) return; view.bed=b; renderPatient(); enter(); window.scrollTo(0,0); }
 
 /* --- Resumen para el pase de visita (orden de presentación de primer ingreso) --- */
-function sec(title, content, cls=""){ return `<div class="sum-sec ${cls}"><h3>${title}</h3>${content}</div>`; }
+const SEC_IC=[["Motivo","💬"],["Historia de","📖"],["Antecedentes","📚"],["Signos","🫀"],["Examen","🩺"],["Lab","🧪"],["Cálculos","🧮"],["Impresión","💡"],["Tratamiento","💊"],["Plan","📝"],["Historial","✅"],["Récord","🔪"],["Traslados","🏥"],["Imágenes","📷"]];
+const secIc=t=>{ const x=SEC_IC.find(([k])=>t.startsWith(k)); return x?`<span class="si" aria-hidden="true">${x[1]}</span>`:""; };
+function sec(title, content, cls=""){ return `<div class="sum-sec ${cls}"><h3>${secIc(title)}${title}</h3>${content}</div>`; }
 function txt(v){ return hasText(v) ? `<p>${esc(v)}</p>` : `<p class="empty-note">—</p>`; }
 function num(v){ const n=parseFloat(String(v??"").replace(",",".")); return isNaN(n)?NaN:n; }
 function fmtN(n,d=0){ return (isFinite(n)? n.toLocaleString("es",{maximumFractionDigits:d, minimumFractionDigits:d}) : "—"); }
@@ -850,12 +944,21 @@ function calcOutHTML(p){
 }
 function refreshCalc(){ const el=document.getElementById("calcOut"); if(el && cur()) el.innerHTML=calcOutHTML(cur()); }
 
+function factsHTML(p,d){ // lo que más se pregunta en el pase, de un vistazo
+  const f=[], at=(p.atb||[]).filter(a=>hasText(a.nombre)&&!a.susp&&atbDay(a.inicio)>=0&&a.inicio), po=(p.ops||[]).map(o=>daysSince(o.fecha)).filter(n=>n!=null&&n>=0), np=pendOpen(p).length;
+  if(d!=null&&d>=0) f.push(["Día "+d,"hospitalización"]);
+  at.forEach(a=>f.push(["Día "+atbDay(a.inicio),esc(a.nombre.split(" ")[0])]));
+  if(po.length) f.push(["Día "+Math.min(...po),"postoperatorio"]);
+  f.push([np,"pendiente"+(np===1?"":"s")]);
+  return `<div class="facts">${f.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join("")}</div>`;
+}
 function summaryHTML(b,p){
   const d = daysSince(p.fechaIngreso);
   const meta = [datosLine(p), p.registro?"Reg. "+p.registro:"", p.fechaIngreso?"Ingreso "+fmtDate(p.fechaIngreso):"", d!=null?"Día "+d+" de hospitalización":""].filter(Boolean).join(" · ");
   let h = `<div class="sum-head"><div class="big">${esc(p.nombre||"(sin nombre)")}</div><div class="meta">${esc(meta)}</div>
     ${origenLine(p)?`<div class="meta">${esc(origenLine(p))}</div>`:""}
     ${hasAllergy(p)?`<div class="alg-chip">⚠ Alergia: ${esc(p.antAlerg)}</div>`:""}
+    ${factsHTML(p,d)}
     <div class="actions"><button onclick="openReport()">📄 Informe PDF</button><label for="imgPicker" class="actbtn" onclick="resetPicker('imgPicker')">📷 Foto</label></div></div>`;
 
   h += sec("Motivo de consulta", txt(p.mc));
@@ -925,7 +1028,7 @@ function GO(key,label,opts={}){
   return `<div class="field"><label>${label}</label><input type="${opts.type||"text"}" ${opts.im?`inputmode="${opts.im}"`:""} value="${v}" oninput="updGo('${key}',this.value)" onchange="updGo('${key}',this.value)"></div>`;
 }
 function updGo(k,v){ const p=cur(); p.go=p.go||{}; p.go[k]=v; save(); }
-function card(id,title,inner,open=true){ return `<details class="card" id="${id}" ${open?"open":""}><summary>${title}</summary><div class="body">${inner}</div></details>`; }
+function card(id,title,inner,open=true){ return `<details class="card" id="${id}" ${open?"open":""}><summary>${title.replace(/^(\S+) /,'<span class="si" aria-hidden="true">$1</span>')}</summary><div class="body">${inner}</div></details>`; }
 function editHTML(p){
   const d = daysSince(p.fechaIngreso);
   const jump = `<div class="jump">${[["s-gen","Generales"],["s-mc","MC / HEA"],["s-ant","Antecedentes"],["s-sv","Signos vitales"],["s-ef","Examen"],["s-lab","Labs"],["s-calc","Cálculos"],["s-ic","Impresión"],["s-tx","Tratamiento"],["s-plan","Plan"],["s-op","Récord Op."],["s-img","Imágenes"]]
@@ -1253,7 +1356,7 @@ function openPatientMenu(){
 }
 function moveBed(){
   const free = S.beds.filter(x=>!S.patients[x]);
-  sheet(`<h2>Trasladar a…</h2><div class="grid-h" style="margin:0 2px 8px">Otro departamento</div>${HOME_ORDER.filter(id=>id!==SVC).map(id=>`<button class="opt" onclick="trStart('${id}')">🏥 ${esc(depName(id))}</button>`).join("")}<div class="grid-h" style="margin:12px 2px 8px">Otra cama de ${esc(S.servicio)}</div>${free.length? free.map(x=>`<button class="opt" onclick="doMove('${esc(x)}')">${bedL(x)}${isIso(x)?" · Aislamiento":""}</button>`).join("") : "<p>No hay camas libres.</p>"}<button class="opt" onclick="closeSheet()">Cancelar</button>`);
+  sheet(`<h2>Trasladar a…</h2><div class="grid-h" style="margin:0 2px 8px">Otro departamento</div>${HOME_ORDER.filter(id=>id!==SVC).map(id=>`<button class="opt" onclick="trStart('${id}')">🏥 ${esc(depName(id))}</button>`).join("")}<div class="grid-h" style="margin:12px 2px 8px">Otra cama de ${esc(S.servicio)}</div>${free.length? `<div class="tr-g">${free.map(x=>`<button class="opt" onclick="doMove('${esc(x)}')">${bedL(x)}${isIso(x)?"<small>Aislamiento</small>":""}</button>`).join("")}</div>` : "<p>No hay camas libres.</p>"}<button class="opt" onclick="closeSheet()">Cancelar</button>`);
 }
 const depName=id=>id===SVC?S.servicio:readLS("pasevisita.v1"+sfx(id))?.servicio||SERVICES[id].n;
 /* --- Traslado a otro departamento ---
